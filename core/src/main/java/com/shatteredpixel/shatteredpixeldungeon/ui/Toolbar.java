@@ -324,7 +324,7 @@ public class Toolbar extends Component {
 			@Override
 			protected void onClick() {
 				if (Dungeon.hero != null && (Dungeon.hero.ready || !Dungeon.hero.isAlive())) {
-					if (SPDSettings.interfaceSize() == 2) {
+					if (SPDSettings.interfaceSize() == 2 && !com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.expandedInventory(Dungeon.hero)) {
 						GameScene.toggleInvPane();
 					} else {
 						if (!GameScene.cancel()) {

@@ -20,7 +20,7 @@ public class WalkingCityLevel extends AncientExpansionLevel {
     @Override public String waterTex(){return Assets.Environment.WATER_SEWERS;}
     @Override public void playLevelMusic(){com.watabou.noosa.audio.Music.INSTANCE.play(Assets.Music.WALKING_CITY,true);}
     @Override protected boolean build(){
-        WalkingCityLayout g=WalkingCityLayout.make(Random.Long());setSize(g.w,g.h);
+        WalkingCityLayout g=WalkingCityLayout.make(Random.Long(),com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active());setSize(g.w,g.h);
         int[] types={Terrain.WALL,Terrain.CITY_STREET,Terrain.CITY_PLAZA,Terrain.CITY_COURT,Terrain.EMPTY,Terrain.DOOR,Terrain.STASIS_DOOR,Terrain.STASIS_WATER,Terrain.STASIS_GRASS,Terrain.WALL_DECO};
         for(int c=0;c<map.length;c++)map[c]=types[g.cells[c]];
         map[g.entry]=Terrain.ENTRANCE;map[g.exit]=Terrain.EXIT;

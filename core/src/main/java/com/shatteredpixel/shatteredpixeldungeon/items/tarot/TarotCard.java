@@ -103,4 +103,45 @@ public abstract class TarotCard extends Item {
  public static class ReversedEmpress extends TarotCard {{image=ItemSpriteSheet.lastSurvivorTarot(9);} protected void apply(Hero h){ArrayList<Integer> cells=freeCells();for(int i=0;i<4&&!cells.isEmpty();i++){Bee bee=new Bee();bee.spawn(Dungeon.scalingDepth());bee.HP=bee.HT;bee.pos=cells.remove(Random.Int(cells.size()));bee.setPotInfo(-1,null);GameScene.add(bee);}}}
  public static class Judgement extends TarotCard {{image=ItemSpriteSheet.lastSurvivorTarot(10);} protected void apply(Hero h){ArrayList<Mob> mobs=new ArrayList<>();for(Mob m:Dungeon.level.mobs)if(m.isAlive()&&m.alignment==Char.Alignment.ENEMY&&!Char.hasProp(m,Char.Property.BOSS))mobs.add(m);if(!mobs.isEmpty()){Mob m=Random.element(mobs);m.HP=0;m.die(this);}}}
  public static class ReversedJudgement extends TarotCard {{image=ItemSpriteSheet.lastSurvivorTarot(11);} protected void apply(Hero h){ArrayList<Integer> cells=freeCells();for(int i=0;i<3&&!cells.isEmpty();i++){Firebomb b=new Firebomb();int pos=cells.remove(Random.Int(cells.size()));Actor.addDelayed(b.fuse=new Bomb.Fuse().ignite(b),2);Dungeon.level.drop(b,pos);}}}
+
+ /** Wheel acts once per inventory object, including equipped gear and bag contents. */
+ private static void fortune(Hero h,boolean reversed){
+  int half=com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.halfCurrent(h.HP);
+  java.util.Set<Item> seen=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Item,Boolean>());
+  for(Item i:h.belongings)seen.add(i);
+  for(Item i:seen){if(!i.isUpgradable()&&!(i instanceof EquipableItem)&&!(i instanceof com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand))continue;
+   boolean upgrade=i.isUpgradable()&&(reversed||Random.Int(2)==0);
+   if(upgrade&&i.isUpgradable())i.upgrade(2);
+   if(reversed||!upgrade)i.setCursed(true);
+  }
+  h.updateHT(false);GameScene.updateItemDisplays=true;
+  if(reversed){Buff.affect(h,FortunePoints.class).grant(Random.Int(4));h.HP=Math.max(1,h.HP-half);}
+ }
+ public static class FortunePoints extends Buff {
+  {revivePersists=true;}
+  private int[] counts=new int[4];
+  public void grant(int index){counts[index]+=2;}
+  public static int points(Hero h,int tier){FortunePoints b=h.buff(FortunePoints.class);return b==null||tier<1||tier>4?0:b.counts[tier-1];}
+  @Override public boolean act(){spend(TICK);return true;}
+  @Override public void storeInBundle(Bundle b){super.storeInBundle(b);b.put("counts",counts);}
+  @Override public void restoreFromBundle(Bundle b){super.restoreFromBundle(b);if(b.contains("counts")){int[] c=b.getIntArray("counts");if(c.length==4)counts=c;}}
+ }
+ public static class WheelOfFortune extends TarotCard {{image=ItemSpriteSheet.V7_TAROT_BASE;} protected void apply(Hero h){fortune(h,false);}}
+ public static class ReversedWheelOfFortune extends TarotCard {{image=ItemSpriteSheet.V7_TAROT_BASE+1;} protected void apply(Hero h){fortune(h,true);}}
+ public static class Devil extends TarotCard {{image=ItemSpriteSheet.V7_TAROT_BASE+2;} protected void apply(Hero h){for(Char c:Actor.chars())if(c!=h&&c.isAlive()&&com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.reach(h,c)<=5)c.damage(Random.IntRange(60,100),this);GameScene.flash(0x80AA3322);}}
+ public static class ReversedDevil extends TarotCard implements Hero.Doom {{image=ItemSpriteSheet.V7_TAROT_BASE+3;} protected void apply(Hero h){Buff.detach(h,Berserk.class);h.ghostForm=false;h.ghostHP=-1;h.HP=0;h.die(this);}public void onDeath(){Dungeon.updateLevelExplored();com.shatteredpixel.shatteredpixeldungeon.Statistics.gameWon=true;com.shatteredpixel.shatteredpixeldungeon.Rankings.INSTANCE.submit(true,this);}}
+ public static class Moon extends TarotCard {{image=ItemSpriteSheet.V7_TAROT_BASE+4;} protected void apply(Hero h){Buff.affect(h,MoonAura.class).start(false,h.pos);}}
+ public static class ReversedMoon extends TarotCard {{image=ItemSpriteSheet.V7_TAROT_BASE+5;} protected void apply(Hero h){Buff.affect(h,ReverseMoonAura.class).start(true,h.pos);}}
+ public static class MoonAura extends Buff {
+  private int left,center,depth,branch;private boolean reversed;
+  public void start(boolean reverse,int at){left=30;center=at;depth=Dungeon.depth;branch=Dungeon.branch;reversed=reverse;}
+  @Override public boolean act(){if(Dungeon.level==null||!target.isAlive()||left--<=0||(reversed&&(depth!=Dungeon.depth||branch!=Dungeon.branch))){detach();return true;}
+   int at=reversed?center:target.pos,r=reversed?4:3;Level l=Dungeon.level;
+   for(Char c:Actor.chars())if(c!=target&&c.isAlive()&&c.alignment==Char.Alignment.ENEMY){boolean hit=false;int[] body=c instanceof com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody?((com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody)c).occupied(l):new int[]{c.pos};for(int p:body)if(l.distance(at,p)<=r){hit=true;break;}if(hit){if(reversed){c.HP=Math.min(c.HT,c.HP+8);Buff.affect(c,com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom.class);}else c.damage(Random.IntRange(5,10),this);}}
+   if(l.insideMap(at)&&l.heroFOV[at]){com.watabou.noosa.Halo halo=new com.watabou.noosa.Halo(r*16,reversed?0xAA55CC:0xAADDFF,.25f){float life=.4f;@Override public void update(){super.update();life-=com.watabou.noosa.Game.elapsed;if(life<=0)killAndErase();}};halo.point((at%l.width()+.5f)*16,(at/l.width()+.5f)*16);GameScene.effect(halo);}spend(TICK);return true;
+  }
+  @Override public void storeInBundle(Bundle b){super.storeInBundle(b);b.put("left",left);b.put("center",center);b.put("depth",depth);b.put("branch",branch);b.put("reversed",reversed);}
+  @Override public void restoreFromBundle(Bundle b){super.restoreFromBundle(b);left=b.getInt("left");center=b.getInt("center");depth=b.getInt("depth");branch=b.getInt("branch");reversed=b.getBoolean("reversed");}
+ }
+ public static class ReverseMoonAura extends MoonAura {}
 }

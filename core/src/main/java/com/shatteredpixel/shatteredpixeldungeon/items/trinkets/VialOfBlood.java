@@ -34,7 +34,7 @@ public class VialOfBlood extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
@@ -81,7 +81,8 @@ public class VialOfBlood extends Trinket {
 		if (level == -1){
 			return maxHP;
 		} else {
-			switch (level){
+			if (level > 4 && com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) return Math.max(1, Math.round(.035f*maxHP*4f/level));
+            switch (level){
 				case 0: default:
 					return 4 + Math.round(0.15f*maxHP);
 				case 1:

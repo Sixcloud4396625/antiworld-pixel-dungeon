@@ -33,7 +33,7 @@ public class ParchmentScrap extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 10(16) -> 15(31) -> 20(51)
-		return 10+5*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(10, 5, level());
 	}
 
 	@Override
@@ -50,6 +50,7 @@ public class ParchmentScrap extends Trinket {
 	}
 
 	public static float enchantChanceMultiplier( int level ){
+        if (level > 4 && com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) return 13f + 3f*(level-4);
 		switch (level){
 			default:
 				return 1;
@@ -70,6 +71,7 @@ public class ParchmentScrap extends Trinket {
 	}
 
 	public static float curseChanceMultiplier( int level ){
+        if (level > 4 && com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) return 0f;
 		switch (level){
 			default:
 				return 1;

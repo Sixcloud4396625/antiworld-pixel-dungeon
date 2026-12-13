@@ -236,6 +236,8 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			c = Generator.wepTiers[((MeleeWeapon)w).tier - 1];
 		} else {
 			c = Generator.misTiers[((MissileWeapon)w).tier - 1];
+            // Aurelia is currently the only tier-six missile; no same-tier transformation exists.
+            if (c == Generator.Category.MIS_T6) return null;
 		}
 		
 		do {

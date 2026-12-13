@@ -33,7 +33,7 @@ public class EyeOfNewt extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
@@ -57,7 +57,7 @@ public class EyeOfNewt extends Trinket {
 		if (level < 0){
 			return 1;
 		} else {
-			return 0.875f - 0.125f*level;
+			return Math.max(0.125f, 0.875f - 0.125f*level);
 		}
 	}
 
@@ -69,7 +69,7 @@ public class EyeOfNewt extends Trinket {
 		if (level < 0){
 			return 0;
 		} else {
-			return 2+level;
+			return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(2L+level);
 		}
 	}
 

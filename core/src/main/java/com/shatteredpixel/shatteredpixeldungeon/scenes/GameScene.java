@@ -619,9 +619,9 @@ public class GameScene extends PixelScene {
 
 		if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
             if(Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.VoidLevel)GLog.h(Messages.get(com.shatteredpixel.shatteredpixeldungeon.levels.VoidLevel.class,"region_name"));
-			if (Dungeon.depth == Statistics.deepestFloor
+			if (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) == Statistics.deepestFloor
 					&& (InterlevelScene.mode == InterlevelScene.Mode.DESCEND || InterlevelScene.mode == InterlevelScene.Mode.FALL)) {
-				GLog.h(Messages.get(this, "descend"), com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.inMirror()?Dungeon.depth-20:Dungeon.depth);
+				GLog.h(Messages.get(this, "descend"), com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.display(Dungeon.depth,Dungeon.branch)-(com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.inMirror()?(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active()?40:20):0));
                 if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.FrozenSewerLevel
                         || Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.FrozenSewerBossLevel)
                     GLog.h(Messages.get(com.shatteredpixel.shatteredpixeldungeon.levels.FrozenSewerLevel.class,"region_name"));
@@ -666,7 +666,7 @@ public class GameScene extends PixelScene {
 			} else if (InterlevelScene.mode == InterlevelScene.Mode.RESURRECT) {
 				GLog.h(Messages.get(this, "resurrect"), Dungeon.depth);
 			} else {
-				GLog.h(Messages.get(this, "return"), com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.inMirror()?Dungeon.depth-20:Dungeon.depth);
+				GLog.h(Messages.get(this, "return"), com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.display(Dungeon.depth,Dungeon.branch)-(com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.inMirror()?(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active()?40:20):0));
 			}
 
 			if (Dungeon.hero.hasTalent(Talent.ROGUES_FORESIGHT)
@@ -1604,7 +1604,7 @@ public class GameScene extends PixelScene {
 			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
 				if (mob.sprite != null) {
 					mob.sprite.visible = mob.sprite.visibleOutOfFFOV || (mob instanceof com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody?((com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody)mob).visible(Dungeon.level,Dungeon.level.heroFOV):Dungeon.level.heroFOV[mob.pos]);
-                    if(Dungeon.level.heroFOV[mob.pos]&&!Dungeon.debugRun)Bestiary.setSeen(mob.getClass());
+                    if(!Dungeon.debugRun&&(mob instanceof com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody? ((com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody)mob).visible(Dungeon.level,Dungeon.level.heroFOV):Dungeon.level.heroFOV[mob.pos]))com.shatteredpixel.shatteredpixeldungeon.journal.ForkJournal.observe(mob);
 				}
 				if (mob instanceof Ghoul){
 					for (Ghoul.GhoulLifeLink link : mob.buffs(Ghoul.GhoulLifeLink.class)){
@@ -1741,7 +1741,7 @@ public class GameScene extends PixelScene {
 
 		if (scene != null) {
 			//TODO can the inventory pane work in these cases? bad to fallback to mobile window
-			if (scene.inventory != null && scene.inventory.visible && !showingWindow()){
+			if (scene.inventory != null && scene.inventory.visible && !showingWindow() && !com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.expandedInventory(Dungeon.hero)){
 				scene.inventory.setSelector(listener);
 				return null;
 			} else {
@@ -1782,7 +1782,7 @@ public class GameScene extends PixelScene {
 	public synchronized void restoreWindows() {
 		super.restoreWindows();
 		if (savedSelector != null){
-			if (scene != null && scene.inventory != null){
+			if (scene != null && scene.inventory != null && !com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.expandedInventory(Dungeon.hero)){
 				scene.inventory.setSelector(savedSelector);
 			} else {
 				addToFront(new WndBag(Dungeon.hero.belongings.backpack, savedSelector));
@@ -1899,6 +1899,7 @@ public class GameScene extends PixelScene {
 			GameScene.show( new WndHero() );
 		} else if ( o instanceof Mob && ((Mob) o).isActive() ){
 			GameScene.show(new WndInfoMob((Mob) o));
+            com.shatteredpixel.shatteredpixeldungeon.journal.ForkJournal.observe((Mob)o);
 			if (o instanceof Snake && !Document.ADVENTURERS_GUIDE.isPageRead(Document.GUIDE_SURPRISE_ATKS)){
 				GameScene.flashForDocument(Document.ADVENTURERS_GUIDE, Document.GUIDE_SURPRISE_ATKS);
 			}

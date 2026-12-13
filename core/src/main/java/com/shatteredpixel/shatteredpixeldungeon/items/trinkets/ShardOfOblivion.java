@@ -55,13 +55,13 @@ public class ShardOfOblivion extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
 	public String statsDesc() {
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", buffedLvl()+1);
+			return Messages.get(this, "stats_desc", com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(1L+buffedLvl()));
 		} else {
 			return Messages.get(this, "stats_desc", 1);
 		}
@@ -219,7 +219,7 @@ public class ShardOfOblivion extends Trinket {
 			wornUnIDed++;
 		}
 
-		wornUnIDed = Math.min(wornUnIDed, level+1);
+		wornUnIDed = Math.min(wornUnIDed, com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(1L+level));
 		return 1f + .2f*wornUnIDed;
 
 	}

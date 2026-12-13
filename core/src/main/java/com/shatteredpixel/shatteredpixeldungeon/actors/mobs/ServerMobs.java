@@ -124,6 +124,7 @@ public final class ServerMobs {
         @Override protected boolean getCloser(int target){return false;}
         @Override protected boolean getFurther(int target){return false;}
         @Override protected boolean stationaryBoss(){return true;}
+        @Override protected boolean act(){if(Dungeon.level.locked&&com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.backup(this)){spend(TICK);return true;}return super.act();}
         @Override protected Class<? extends Mob> subjectType(Class<? extends Mob> type){
             if(type==DKGhoul.class)return BossJunior.class;
             if(type==DKGolem.class)return BossMarvel.class;

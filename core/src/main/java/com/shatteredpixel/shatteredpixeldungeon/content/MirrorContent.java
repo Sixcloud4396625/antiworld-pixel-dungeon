@@ -46,7 +46,7 @@ public final class MirrorContent {
     public static boolean prompt(Hero hero,LevelTransition t,Runnable enter){
         com.watabou.noosa.Game.runOnRenderThread(()->GameScene.show(new WndOptions((String)null, "", "?"){
             @Override protected void onSelect(int index){
-                if(!hero.isAlive() || Dungeon.level.locked || !t.inside(hero.pos))return;
+                if(!hero.isAlive() || Dungeon.level.locked || !GiantHeroAPI.touches(hero,t))return;
                 Amulet amulet=hero.belongings.getItem(Amulet.class);
                 if(amulet==null || amulet.detach(hero.belongings.backpack)==null)return;
                 com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge ascent=hero.buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge.class);

@@ -62,7 +62,7 @@ public class ChaoticCenser extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
@@ -82,7 +82,7 @@ public class ChaoticCenser extends Trinket {
 		if (level <= -1){
 			return -1;
 		} else {
-			return 300 / (level + 1);
+			return Math.max(1, (int)(300L / ((long)level + 1)));
 		}
 	}
 
@@ -158,13 +158,13 @@ public class ChaoticCenser extends Trinket {
     private static boolean produceGas( Char target,boolean immediate ){
 		int level = trinketLevel(ChaoticCenser.class);
 
-		if (level < 0 || level > 4){
+		if (level < 0 || (level > 4 && !com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok())){
 			return false;
 		}
 
 		Class<?extends Blob> gasToSpawn;
 		float gasQuantity;
-		switch (Random.chances(GAS_CAT_CHANCES[level])){
+		switch (Random.chances(GAS_CAT_CHANCES[Math.min(level, GAS_CAT_CHANCES.length-1)])){
 			case 0: default:
 				do {
 					gasToSpawn = Random.element(COMMON_GASSES.keySet());

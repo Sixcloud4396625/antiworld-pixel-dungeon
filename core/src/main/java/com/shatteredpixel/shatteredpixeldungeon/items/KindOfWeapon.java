@@ -46,8 +46,10 @@ abstract public class KindOfWeapon extends EquipableItem {
 	protected String hitSound = Assets.Sounds.HIT;
 	protected float hitSoundPitch = 1f;
 	
-	@Override
+	@Override public java.util.ArrayList<String> actions(Hero hero){java.util.ArrayList<String> a=super.actions(hero);if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()&&this instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon)a.add("COAT");return a;}
+    @Override
 	public void execute(Hero hero, String action) {
+        if("COAT".equals(action)&&com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()&&this instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon){com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokGearAPI.coat(hero,(com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon)this);return;}
 		if (hero.subClass == HeroSubClass.CHAMPION && action.equals(AC_EQUIP)){
 			usesTargeting = false;
 			String primaryName = Messages.titleCase(hero.belongings.weapon != null ? hero.belongings.weapon.trueName() : Messages.get(KindOfWeapon.class, "empty"));

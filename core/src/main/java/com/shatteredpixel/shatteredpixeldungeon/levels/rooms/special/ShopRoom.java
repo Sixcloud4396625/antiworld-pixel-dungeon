@@ -334,6 +334,8 @@ public class ShopRoom extends SpecialRoom {
 					bags = (int)Math.ceil(( 5-hourglass.sandBags) * 0.80f ); break;
 			}
 
+			if (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) bags = Math.max(1,bags);
+
 			for(int i = 1; i <= bags; i++){
 				itemsToSpawn.add( new TimekeepersHourglass.sandBag());
 				hourglass.sandBags ++;

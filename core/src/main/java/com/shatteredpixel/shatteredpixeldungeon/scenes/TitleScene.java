@@ -200,8 +200,10 @@ public class TitleScene extends PixelScene {
 		btnJournal.icon(Icons.get(Icons.JOURNAL));
 		add(btnJournal);
 
-		btnNews = new StyledButton(GREY_TR, Messages.lang().code().equals("ru")?"Языки":"Languages",6){ @Override protected void onClick(){com.shatteredpixel.shatteredpixeldungeon.windows.WndLanguageLab.open();}};
-		btnNews.icon(Icons.get(Icons.NEWS));
+		btnNews = new StyledButton(GREY_TR, Messages.get(this, "apd_info")) {
+            @Override protected void onClick() { ShatteredPixelDungeon.scene().addToFront(new com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage(Icons.INFO.get(), Messages.get(TitleScene.class, "apd_name"), Messages.get(TitleScene.class, "apd_description"))); }
+        };
+		btnNews.icon(Icons.get(Icons.INFO));
 		add(btnNews);
 
 		btnChanges = new StyledButton(GREY_TR,Messages.get(this,"changes")){@Override protected void onClick(){ChangesScene.changesSelected = 0; ShatteredPixelDungeon.switchNoFade(ChangesScene.class);}};
@@ -217,7 +219,7 @@ public class TitleScene extends PixelScene {
 				ShatteredPixelDungeon.switchScene( AboutScene.class );
 			}
 		};
-		btnAbout.icon(Icons.get(Icons.SHPX));
+		btnAbout.icon(Icons.get(Icons.INFO));
 		add(btnAbout);
 		
 		if(com.shatteredpixel.shatteredpixeldungeon.content.MusicStudio.available()){

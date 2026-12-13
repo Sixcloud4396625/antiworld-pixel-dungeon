@@ -77,6 +77,8 @@ public class Item implements Bundlable {
 	public int appearanceRevealUntil = -1;
     public int appearanceSeed;
 	public int image = 0;
+    /** Nonzero only for a weapon offered by a specific forge. */
+    public int prisonForgeOffer;
 	public int icon = -1; //used as an identifier for items with randomized images
 	
 	public boolean stackable = false;
@@ -101,6 +103,7 @@ public class Item implements Bundlable {
         if(!hereticEffects.isEmpty())return false;
         sanctified=true;return true;
     }
+    public final void bindFutharkCurse(){sanctified=false;corrupted=true;setCursed(true);cursedKnown=true;}
     public final boolean corrupt(){
         if(sanctified||corrupted||!isUpgradable())return false;
         corrupted=true;setCursed(true);cursedKnown=true;upgrade();setCursed(true);return true;
@@ -146,6 +149,7 @@ public class Item implements Bundlable {
         if(!com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.canInteract(hero))return false;
 		if (collect( hero.belongings.backpack )) {
             com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.CommunityAPI.picked(this,pos);
+            if(Dungeon.level!=null)com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.picked(Dungeon.level,pos,this);
 			
 			GameScene.pickUp( this, pos );
 			Sample.INSTANCE.play( Assets.Sounds.ITEM );
@@ -217,8 +221,13 @@ public class Item implements Bundlable {
 	}
 	
 	//takes two items and merges them (if possible)
-	public Item merge( Item other ){
-		if (isSimilar( other )){
+	public float timeBirth = com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.now();
+    public float timeWet;
+    public int ragSharpness=100,ragCoatHits;
+    public String ragCoat="";
+    public boolean canMerge(Item other){return ragSharpness==other.ragSharpness&&ragCoatHits==other.ragCoatHits&&ragCoat.equals(other.ragCoat)&&com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.canMerge(this,other)&&isSimilar(other)&&(long)quantity+other.quantity<=Integer.MAX_VALUE;}
+    public Item merge( Item other ){
+		if (canMerge( other )){
 			quantity += other.quantity;
 			other.quantity = 0;
 		}
@@ -238,7 +247,7 @@ public class Item implements Bundlable {
 		}
 
 		for (Item item:items) {
-			if (item instanceof Bag && ((Bag)item).canHold( this )) {
+			if (item instanceof Bag && !(item instanceof com.shatteredpixel.shatteredpixeldungeon.items.bags.RagnarokBag) && ((Bag)item).canHold( this )) {
 				if (collect( (Bag)item )){
 					return true;
 				}
@@ -246,12 +255,13 @@ public class Item implements Bundlable {
 		}
 
 		if (!container.canHold(this)){
+            for(Item item:items)if(item instanceof com.shatteredpixel.shatteredpixeldungeon.items.bags.RagnarokBag && ((Bag)item).canHold(this) && collect((Bag)item))return true;
 			return false;
 		}
 		
 		if (stackable) {
 			for (Item item:items) {
-				if (isSimilar( item )) {
+				if (item.canMerge(this)) {
 					item.merge( this );
 					item.updateQuickslot();
 					if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
@@ -611,6 +621,9 @@ public class Item implements Bundlable {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		bundle.put( QUANTITY, quantity );
+        bundle.put("apd_birth",timeBirth);bundle.put("apd_wet",timeWet);
+        bundle.put("rag_sharp",ragSharpness);bundle.put("rag_coat_hits",ragCoatHits);bundle.put("rag_coat",ragCoat);
+        if(prisonForgeOffer!=0)bundle.put("prison_forge_offer",prisonForgeOffer);
         if(appearanceRevealUntil>=0)bundle.put("appearance_reveal_until",appearanceRevealUntil);
         if(appearanceSeed!=0)bundle.put("appearance_seed",appearanceSeed);
 		bundle.put( LEVEL, level );
@@ -629,13 +642,20 @@ public class Item implements Bundlable {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		quantity	= bundle.getInt( QUANTITY );
+        timeBirth=bundle.contains("apd_birth")?bundle.getFloat("apd_birth"):com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.now();timeWet=bundle.getFloat("apd_wet");
+        ragSharpness=bundle.contains("rag_sharp")?bundle.getInt("rag_sharp"):100;ragCoatHits=bundle.getInt("rag_coat_hits");ragCoat=bundle.contains("rag_coat")?bundle.getString("rag_coat"):"";
+        prisonForgeOffer=bundle.getInt("prison_forge_offer");
         appearanceRevealUntil=bundle.contains("appearance_reveal_until")?bundle.getInt("appearance_reveal_until"):-1;
         appearanceSeed=bundle.getInt("appearance_seed");
 		levelKnown	= bundle.getBoolean( LEVEL_KNOWN );
 		cursedKnown	= bundle.getBoolean( CURSED_KNOWN );
 		
 		int level = bundle.getInt( LEVEL );
-		if (level > 0) {
+		if (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() && (this instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact || this instanceof com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket)) {
+            level(level);
+        } else if (level > 10 && Dungeon.debugRun && com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.extendedNumbers()) {
+            level(level);
+        } else if (level > 0) {
 			upgrade( level );
 		} else if (level < 0) {
 			degrade( -level );

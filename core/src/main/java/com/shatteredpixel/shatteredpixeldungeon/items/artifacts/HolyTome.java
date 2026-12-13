@@ -169,10 +169,10 @@ public class HolyTome extends Artifact {
 			exp += Math.round(chargesSpent * 10f * Math.pow(0.75f, -lvlDiffFromTarget));
 		}
 
-		if (exp >= (level() + 1) * 50 && level() < levelCap) {
+		if (exp >= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(50, 50, level()) && canGainLevel()) {
 			upgrade();
 			Catalog.countUse(HolyTome.class);
-			exp -= level() * 50;
+			exp -= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(0, 50, level());
 			GLog.p(Messages.get(this, "levelup"));
 
 		}
@@ -288,8 +288,8 @@ public class HolyTome extends Artifact {
 			if (charge < chargeCap && !curseDisablesEffect() && target.buff(MagicImmune.class) == null) {
 				if (Regeneration.regenOn()) {
 					float missing = (chargeCap - charge);
-					if (level() > 7) missing += 5*(level() - 7)/3f;
-					float turnsToCharge = (45 - missing);
+					if (level() > 7) missing += 5f*(level() - 7)/3f;
+					float turnsToCharge = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.delay(45 - missing);
 					turnsToCharge /= rechargeSpeedMultiplier(target);
 					float chargeToGain = (1f / turnsToCharge);
 					if (!isEquipped(Dungeon.hero)){
@@ -370,4 +370,8 @@ public class HolyTome extends Artifact {
 		}
 	}
 
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.cloakCapacity(level());
+    }
 }

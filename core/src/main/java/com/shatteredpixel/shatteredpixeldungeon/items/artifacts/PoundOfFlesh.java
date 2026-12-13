@@ -23,7 +23,7 @@ public class PoundOfFlesh extends Artifact {
     @Override public String status(){return super.status();}
     @Override public int visiblyUpgraded(){return levelKnown?level():0;}
     @Override public int buffedVisiblyUpgraded(){return levelKnown?level():0;}
-    @Override public Item upgrade(){super.upgrade();chargeCap=TaintedRogueRules.cap(level(),unbounded);return this;}
+    @Override public Item upgrade(){super.upgrade();chargeCap=fleshCapacity();return this;}
     @Override public void execute(Hero h,String action){
         if(!isEquipped(h)||!TaintedRogueAPI.rogue(h)||h.buff(com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.Crown32.MeatForm.class)!=null)return;
         if(AC_DASH.equals(action)){dash(h);return;}
@@ -45,7 +45,7 @@ public class PoundOfFlesh extends Artifact {
         dashReady=charge==0&&h.hasTalent(Talent.DIVE_SHADOWS);
         int diff=h.lvl-(1+level()*2)-Math.max(0,level()-6);
         exp+=Math.max(1,Math.round(10f*(float)Math.pow(diff>=0?1.1:.75,Math.abs(diff))));
-        if((unbounded||level()<levelCap)&&exp>=(level()+1)*50){upgrade();exp-=level()*50;}
+        if((trueLevel()<Integer.MAX_VALUE&&(unbounded||canGainLevel()))&&exp>=com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(50, 50, level())){upgrade();exp-=com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(0, 50, level());}
     }
     public void directCharge(int n){charge=Math.min(chargeCap,charge+n);updateQuickslot();}
     @Override public void charge(Hero h,float amount){if(h.ghostForm){partialCharge+=.25f*amount*TaintedRogueRules.RECHARGE_FACTOR;while(partialCharge>=1&&charge<chargeCap){partialCharge--;directCharge(1);}if(charge>=chargeCap)partialCharge=0;}}
@@ -67,7 +67,7 @@ public class PoundOfFlesh extends Artifact {
             Hero h=(Hero)target;
             if(h.buff(com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.Crown32.MeatForm.class)!=null){spend(TICK);return true;}
             boolean next=TaintedRogueAPI.bloodied(h);
-            if(next!=unbounded){unbounded=next;chargeCap=TaintedRogueRules.cap(level(),unbounded);charge=Math.min(charge,chargeCap);}
+            if(next!=unbounded){unbounded=next;chargeCap=fleshCapacity();charge=Math.min(charge,chargeCap);}
             if(h.ghostForm){
                 remaining=0;dashReady=false;
                 if(charge<chargeCap){float missing=chargeCap-charge;float delay=Math.max(5,45-missing-5*Math.max(0,level()-7)/3f);partialCharge+=TaintedRogueRules.RECHARGE_FACTOR*rechargeSpeedMultiplier(h)/delay;while(partialCharge>=1&&charge<chargeCap){partialCharge--;directCharge(1);}if(charge==chargeCap)partialCharge=0;}
@@ -79,5 +79,10 @@ public class PoundOfFlesh extends Artifact {
         }
     }
     @Override public void storeInBundle(Bundle b){super.storeInBundle(b);b.put("remaining",remaining);b.put("dashReady",dashReady);b.put("unbounded",unbounded);}
-    @Override public void restoreFromBundle(Bundle b){unbounded=b.getBoolean("unbounded");super.restoreFromBundle(b);chargeCap=TaintedRogueRules.cap(level(),unbounded);remaining=b.getInt("remaining");dashReady=b.getBoolean("dashReady");}
+    @Override public void restoreFromBundle(Bundle b){unbounded=b.getBoolean("unbounded");super.restoreFromBundle(b);chargeCap=fleshCapacity();remaining=b.getInt("remaining");dashReady=b.getBoolean("dashReady");}
+
+    private int fleshCapacity(){return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative((long)level()+TaintedRogueRules.START_CHARGES) : TaintedRogueRules.cap(level(),unbounded);}
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = fleshCapacity();
+    }
 }

@@ -30,9 +30,15 @@ public class MirrorLevel extends RegularLevel {
     private static final Class<?>[] SPECIAL={ArmoryRoom.class,CryptRoom.class,CrystalChoiceRoom.class,CrystalPathRoom.class,CrystalVaultRoom.class,GardenRoom.class,LaboratoryRoom.class,LibraryRoom.class,MagicWellRoom.class,MagicalFireRoom.class,PoolRoom.class,RunestoneRoom.class,SacrificeRoom.class,SentryRoom.class,ShopRoom.class,StatueRoom.class,StorageRoom.class,ToxicGasRoom.class,TrapsRoom.class,TreasuryRoom.class,FreezerRoom.class,com.shatteredpixel.shatteredpixeldungeon.levels.rooms.ratcity.RatRooms.Warehouse.class,com.shatteredpixel.shatteredpixeldungeon.levels.rooms.ratcity.RatRooms.BridgeCache.class,com.shatteredpixel.shatteredpixeldungeon.levels.rooms.ratcity.RatRooms.Nest.class};
     private static final Class<?>[] SECRET={SecretArtilleryRoom.class,SecretChestChasmRoom.class,SecretGardenRoom.class,SecretHoardRoom.class,SecretHoneypotRoom.class,SecretLaboratoryRoom.class,SecretLarderRoom.class,SecretLibraryRoom.class,SecretMazeRoom.class,SecretRunestoneRoom.class,SecretSummoningRoom.class,SecretWellRoom.class,FrozenLaboratoryRoom.class,com.shatteredpixel.shatteredpixeldungeon.levels.rooms.ratcity.RatRooms.Hideout.class,com.shatteredpixel.shatteredpixeldungeon.levels.rooms.ratcity.RatRooms.HiddenBridge.class,com.shatteredpixel.shatteredpixeldungeon.levels.rooms.ratcity.RatRooms.RoyalCache.class};
     private static Room sample(Class<?>[] pool){return (Room)Reflection.newInstance(pool[Random.Int(pool.length)]);}
+    /** Share the native all-region room rotation with additional floors. */
+    protected ArrayList<Room> expeditionStandardRooms(){
+        ArrayList<Room> r=new ArrayList<>();
+        for(int i=0;i<DifficultyAPI.count(18);i++)r.add(i%4==0?new ChasmBridgeRoom():sample(STANDARD));
+        return r;
+    }
     @Override protected ArrayList<Room> initRooms(){
         ArrayList<Room> r=new ArrayList<>();r.add(roomEntrance=new EntranceRoom());r.add(roomExit=new ExitRoom());
-        for(int i=0;i<DifficultyAPI.count(18);i++)r.add(i%4==0?new ChasmBridgeRoom():sample(STANDARD));
+        r.addAll(expeditionStandardRooms());
         for(int i=0,n=Random.IntRange(9,18);i<n;i++)r.add(sample(SPECIAL));
         for(int i=0,n=Random.IntRange(5,12);i<n;i++)r.add(sample(SECRET));
         return r;

@@ -66,6 +66,7 @@ public final class ContentGame {
         nextRegionOverride = id;
     }
     public static boolean hasPendingRegionOverride() { return nextRegionOverride != null; }
+    public static java.util.Set<Class<? extends Mob>> registeredMobs(){java.util.Set<Class<? extends Mob>> result=new java.util.LinkedHashSet<>();for(var entry:mobs.entries())result.add(entry.value);return result;}
     public static Map<Class<? extends Item>,String> registeredItems() { return Collections.unmodifiableMap(itemIds); }
     /** Resolve unlock aliases to a localized item type, without constructing a randomized item. */
     public static Class<? extends Item> itemClassForUnlock(String id){
@@ -127,6 +128,15 @@ public final class ContentGame {
         try { cls.getConstructor(); }
         catch (NoSuchMethodException ex) { throw new IllegalArgumentException("Content must have public no-arg constructor: " + cls, ex); }
     }
+    /** Register metadata for a reward that already belongs to the native ring deck. */
+    public static void registerDeckRing(String id, Class<? extends Item> cls, String unlock) {
+        concrete(cls);
+        if (!java.util.Arrays.asList(Generator.Category.RING.classes).contains(cls))
+            throw new IllegalArgumentException("Ring must belong to the standard deck");
+        if (itemIds.containsKey(cls) || itemIds.containsValue(id)) throw new IllegalArgumentException("Item already registered");
+        items.register(new ContentRegistry.Entry<>(id, Generator.Category.RING.name(), unlock, 3, cls, RouteRegistry.always()));
+        itemIds.put(cls, id);
+    }
     /** Weight relative to one native draw (100). New items do not mutate SPD's serialized decks. */
     public static void registerItem(String id, Generator.Category pool, Class<? extends Item> cls,
                                     String unlock, int weight, Predicate<RouteRegistry.Context> condition) {
@@ -147,7 +157,10 @@ public final class ContentGame {
         if (!run.enabled()) return null;
         boolean unique = pool == Generator.Category.ARTIFACT;
         List<ContentRegistry.Entry<Class<? extends Item>,RouteRegistry.Context>> options = items.eligible(
-                pool.name(), context, run::unlocked, e -> !run.used("editor.off."+e.id) && (!unique || !run.used("artifact." + e.id)));
+                pool.name(), context, run::unlocked, e -> !run.used("editor.off."+e.id)
+                        && (!unique || !run.used("artifact." + e.id))
+                        // Standard ring draws are handled by Generator; only explicit editor forcing may override them.
+                        && (pool != Generator.Category.RING || run.used("editor.force." + e.id)));
         if (options.isEmpty()) return null;
         var choice = ContentRegistry.choose(options, modNativeWeight(), run.next("item." + pool.name()), itemBonus.getAsInt()+(Dungeon.branch==MirrorContent.BRANCH?MirrorRules.RARE_WEIGHT_BONUS:0));
         var forced=new ArrayList<ContentRegistry.Entry<Class<? extends Item>,RouteRegistry.Context>>();for(var option:options)if(run.used("editor.force."+option.id))forced.add(option);if(!forced.isEmpty())choice=forced.get(Math.min(forced.size()-1,(int)(run.next("forced."+pool.name())*forced.size())));

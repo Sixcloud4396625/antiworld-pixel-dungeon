@@ -65,7 +65,7 @@ public class Frost extends FlavourBuff {
 				//does not reach inside of containers
 				if (!hero.belongings.lostInventory()) {
 					for (Item i : hero.belongings.backpack.items) {
-						if (!i.unique && (i instanceof Potion || i instanceof MysteryMeat)) {
+						if (!i.unique && (i instanceof Potion || (i instanceof MysteryMeat&&!com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(i)))) {
 							freezable.add(i);
 						}
 					}
@@ -76,7 +76,7 @@ public class Frost extends FlavourBuff {
 					GLog.w( Messages.capitalize(Messages.get(this, "freezes", toFreeze.title())) );
 					if (toFreeze instanceof Potion){
 						((Potion) toFreeze).shatter(hero.pos);
-					} else if (toFreeze instanceof MysteryMeat){
+					} else if ((toFreeze instanceof MysteryMeat&&!com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(toFreeze))){
 						FrozenCarpaccio carpaccio = new FrozenCarpaccio();
 						if (!carpaccio.collect( hero.belongings.backpack )) {
 							Dungeon.level.drop( carpaccio, target.pos ).sprite.drop();
@@ -91,7 +91,7 @@ public class Frost extends FlavourBuff {
 				if (item instanceof Potion && !item.unique) {
 					((Potion) ((Thief) target).item).shatter(target.pos);
 					((Thief) target).item = null;
-				} else if (item instanceof MysteryMeat){
+				} else if ((item instanceof MysteryMeat&&!com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(item))){
 					((Thief) target).item = new FrozenCarpaccio();
 				}
 

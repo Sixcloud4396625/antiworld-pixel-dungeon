@@ -42,6 +42,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
@@ -200,7 +202,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 
-public class Hero extends Char {
+public class Hero extends Char implements com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody {
+    private transient int giantLastSize=-1,giantLastBonus=Integer.MIN_VALUE;
+    private transient com.shatteredpixel.shatteredpixeldungeon.levels.Level giantLastLevel;
+    @Override public int[] occupied(com.shatteredpixel.shatteredpixeldungeon.levels.Level l){return com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.body(this,l,pos);}
+    @Override public boolean occupies(com.shatteredpixel.shatteredpixeldungeon.levels.Level l,int c){return com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.contains(l.width(),l.height(),pos,com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.size(this,l),c);}
+    private static boolean devilDeal(Object cause){return cause instanceof com.shatteredpixel.shatteredpixeldungeon.items.tarot.TarotCard.ReversedDevil;}
+
 
 	{
 		actPriority = HERO_PRIO;
@@ -235,6 +243,9 @@ public class Hero extends Char {
 	private Char attackTarget;
 	
 	public boolean resting = false;
+    public int ilgaarWait;
+    private boolean ilgaarWaiting;
+    private void ilgaarRest(){ilgaarWaiting=true;ilgaarWait=Math.min(6,ilgaarWait+1);}
 	
 	public Belongings belongings;
 	
@@ -273,22 +284,25 @@ public class Hero extends Char {
 	public void updateHT( boolean boostHP ){
 		int curHT = HT;
 		
-		HT = 20 + 5*(lvl-1) + HTBoost + TaintedHeroAPI.health(this) + TaintedHuntressAPI.health(this) + MechanicalHunterAPI.health(this);
+		HT = (int)Math.max(1,Math.min(Integer.MAX_VALUE,20L + 5L*(lvl-1L) + HTBoost + TaintedHeroAPI.health(this) + TaintedHuntressAPI.health(this) + MechanicalHunterAPI.health(this)));
 		float multiplier = RingOfMight.HTMultiplier(this);
 		HT = Math.round(multiplier * HT)+tarotHT;
+        HT=com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkState.health(this,HT);
+        HT=com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.health(HT);
+        HT=Math.max(1,Math.round(HT*(float)Math.pow(1.15,com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this))));
 		
 		if (buff(ElixirOfMight.HTBoost.class) != null){
 			HT += buff(ElixirOfMight.HTBoost.class).boost();
 		}
 		
 		if (boostHP && !TaintedRogueAPI.ghost(this)){
-			HP += Math.max(HT - curHT, 0);
+			HP = (int)Math.min(Integer.MAX_VALUE,(long)HP + Math.max((long)HT - curHT, 0));
 		}
 		HP = Math.min(HP, HT);
 	}
 
 	public int STR() {
-		int strBonus = buff(Alpha25Buffs.KettlebellStrength.class)!=null?1:0;
+		int strBonus = (buff(Alpha25Buffs.KettlebellStrength.class)!=null?1:0)+com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokGearAPI.strength(this);
         if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.blobs.GuardianSmog.Inhalation.class) != null) strBonus += 3;
 
 		strBonus += RingOfMight.strengthBonus( this );
@@ -302,7 +316,7 @@ public class Hero extends Char {
 			strBonus += (int)Math.floor(STR * (0.03f + 0.05f*pointsInTalent(Talent.STRONGMAN)));
 		}
 
-		return Math.max(1, STR + strBonus + TaintedHeroAPI.strengthBonus(this) + TaintedHuntressAPI.strength(this) + com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SideEffects.strength(this));
+		return Math.max(1, STR + strBonus + com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this) + TaintedHeroAPI.strengthBonus(this) + TaintedHuntressAPI.strength(this) + com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SideEffects.strength(this));
 	}
 
 	private static final String CLASS       = "class";
@@ -321,6 +335,7 @@ public class Hero extends Char {
 	public void storeInBundle( Bundle bundle ) {
 
 		super.storeInBundle( bundle );
+        bundle.put("ilgaar_wait",ilgaarWait);
 
 		bundle.put("apdActions",apdActions);
         bundle.put("steelRepeats",steelRepeats);bundle.put("grownDamage",grownDamage);bundle.put("cleaverAction",cleaverAction);bundle.put("bytecodeClock",bytecodeClock);bundle.put("bytecodeNext",bytecodeNext);bundle.put("bytecodeRank",bytecodeRank);
@@ -362,6 +377,7 @@ public class Hero extends Char {
         tarotHT=bundle.getInt("tarot_ht");
 
 		super.restoreFromBundle( bundle );
+        ilgaarWait=bundle.getInt("ilgaar_wait");
 
 		heroClass = bundle.getEnum( CLASS, HeroClass.class );
 		subClass = bundle.getEnum( SUBCLASS, HeroSubClass.class );
@@ -435,7 +451,7 @@ public class Hero extends Char {
 			return 0;
 		}
         int earned=Math.min(lvl+1,Talent.tierLevelThresholds[tier+1])-Talent.tierLevelThresholds[tier];
-        int available=Math.max(0,earned-talentPointsSpent(tier)+bonusTalentPoints(tier));
+        int available=Math.max(0,earned-talentPointsSpent(tier)+bonusTalentPoints(tier)-com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkState.skipped(this,tier));
         if((TaintedHuntressAPI.huntress(this)||MechanicalHunterAPI.robot(this))&&!talents.get(tier-1).containsKey(Talent.STEEL_HOOVES)){
             int capacity=0;for(java.util.Map.Entry<Talent,Integer> t:talents.get(tier-1).entrySet())capacity+=Math.max(0,t.getKey().maxPoints()-t.getValue());
             available=Math.min(available,capacity);
@@ -450,9 +466,9 @@ public class Hero extends Char {
 			return 0;
 		} else if (buff(PotionOfDivineInspiration.DivineInspirationTracker.class) != null
 					&& buff(PotionOfDivineInspiration.DivineInspirationTracker.class).isBoosted(tier)) {
-			return 2;
+			return 2+com.shatteredpixel.shatteredpixeldungeon.items.tarot.TarotCard.FortunePoints.points(this,tier);
 		} else {
-			return 0;
+			return com.shatteredpixel.shatteredpixeldungeon.items.tarot.TarotCard.FortunePoints.points(this,tier);
 		}
 	}
 	
@@ -503,7 +519,7 @@ public class Hero extends Char {
 		if (armor instanceof ClassArmor){
 			return 6;
 		} else if (armor != null){
-			return armor.tier;
+			return Math.min(5, armor.tier); // tier 6 ordinary armor uses the plate body frames
 		} else {
 			return 0;
 		}
@@ -730,7 +746,7 @@ public class Hero extends Char {
 		}
 		
 		Alpha25Buffs.FleshDefense remains=buff(Alpha25Buffs.FleshDefense.class);
-        return TaintedRogueAPI.defense(this,dr)+(remains==null?0:remains.bonus);
+        return com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.defense(TaintedRogueAPI.defense(this,dr)+(remains==null?0:remains.bonus));
 	}
 	
 	@Override
@@ -812,7 +828,7 @@ public class Hero extends Char {
         if(com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.Crown33.injected(this))speed*=2f;
 		
 		if(Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.FinalDesertLevel && pos>=0 && pos<Dungeon.level.length() && Dungeon.level.map[pos]==Terrain.BURIAL_DEEP)speed*=0.5f;
-		return speed * com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldBlessings.speed(this);
+		return speed * com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyProfile.heroSpeed(com.shatteredpixel.shatteredpixeldungeon.meta.MetaGame.runDifficulty()) * com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldBlessings.speed(this) * com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.speed();
 		
 	}
 
@@ -833,7 +849,8 @@ public class Hero extends Char {
 			return false;
 		}
 
-		if(enemy instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.JasgMobs.Player)for(int c:((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.JasgMobs.Player)enemy).occupied())if(Dungeon.level.adjacent(pos,c))return true;
+		if(com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this)>0&&com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.reach(this,enemy)<=1)return true;
+        if(enemy instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.JasgMobs.Player)for(int c:((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.JasgMobs.Player)enemy).occupied())if(Dungeon.level.adjacent(pos,c))return true;
         if(enemy instanceof com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody){
             KindOfWeapon held=belongings.attackingWeapon();
             for(int c:((com.shatteredpixel.shatteredpixeldungeon.actors.MultiCellBody)enemy).occupied(Dungeon.level)){
@@ -900,6 +917,9 @@ public class Hero extends Char {
 		}
 	}
 
+    public transient Level giantFootprintLevel;
+    public transient int giantFootprintSize=1;
+    public transient boolean giantAutoPickup;
 	public int apdActions;
     public float mageEnergyTime;
     public boolean ghostForm,ghostOldFlying,rogueFirstAttack,rogueDodge;
@@ -912,17 +932,19 @@ public class Hero extends Char {
 
 	@Override
 	public void spendConstant(float time) {
-        if(time>0){com.shatteredpixel.shatteredpixeldungeon.content.ReactorTime.heroAction(this);com.shatteredpixel.shatteredpixeldungeon.items.dinosaur.CookerFryer.tick(this,time);apdActions++;Alpha30Talents.turn(this,time);TaintedMageAPI.spend(this,time);HereticAPI.spend(this,time);TaintedRogueAPI.turn(this,time);TaintedHuntressAPI.turn(this,time);if(MechanicalHunterAPI.robot(this)&&isAlive())MechanicalHunterAPI.wet(this);}
+        if(time>0){com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.turn(this,time);if(!ilgaarWaiting) ilgaarWait=0; ilgaarWaiting=false;com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.advance(this,time);com.shatteredpixel.shatteredpixeldungeon.routes.BranchHintAPI.turn(this);com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkAPI.stones(this);com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.charge(this,time);com.shatteredpixel.shatteredpixeldungeon.content.ReactorTime.heroAction(this);com.shatteredpixel.shatteredpixeldungeon.items.dinosaur.CookerFryer.tick(this,time);apdActions++;Alpha30Talents.turn(this,time);TaintedMageAPI.spend(this,time);HereticAPI.spend(this,time);TaintedRogueAPI.turn(this,time);TaintedHuntressAPI.turn(this,time);if(MechanicalHunterAPI.robot(this)&&isAlive())MechanicalHunterAPI.wet(this);}
 		super.spendConstant(time);
 	}
 
 	public void spendAndNextConstant(float time ) {
+        if(giantAutoPickup)return;
 		busy();
 		spendConstant( time );
 		next();
 	}
 
 	public void spendAndNext( float time ) {
+        if(giantAutoPickup)return;
 		busy();
 		spend( time );
 		next();
@@ -930,6 +952,10 @@ public class Hero extends Char {
 	
 	@Override
 	public boolean act() {
+        com.shatteredpixel.shatteredpixeldungeon.content.InformationRegistry.maintain(this);
+        int giantSize=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.desiredSize(this,Dungeon.level);
+        int giantBonus=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this);
+        if(giantLastLevel!=Dungeon.level||giantLastSize!=giantSize||giantLastBonus!=giantBonus){boolean changed=giantLastBonus!=giantBonus&&(giantLastBonus!=Integer.MIN_VALUE||giantBonus!=0);giantLastLevel=Dungeon.level;giantLastSize=giantSize;giantLastBonus=giantBonus;com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.grow(this);if(changed)updateHT(false);com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.collect(this);}
         com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.CommunityAPI.warm(Dungeon.level,this);
         com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.weatherTick();
         TaintedRogueAPI.maintain(this);
@@ -972,6 +998,7 @@ public class Hero extends Char {
 		if (curAction == null) {
 			
 			if (resting) {
+                ilgaarRest();
 				spendConstant( TIME_TO_REST );
 				next();
 			} else {
@@ -1159,7 +1186,7 @@ public class Hero extends Char {
 	private boolean actBuy( HeroAction.Buy action ) {
         if(TaintedRogueAPI.ghost(this)){ready();return false;}
 		int dst = action.dst;
-		if (pos == dst) {
+		if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,dst)==0) {
 
 			ready();
 			
@@ -1188,7 +1215,7 @@ public class Hero extends Char {
 	private boolean actAlchemy( HeroAction.Alchemy action ) {
         if(TaintedRogueAPI.ghost(this)){ready();return false;}
 		int dst = action.dst;
-		if (Dungeon.level.distance(dst, pos) <= 1) {
+		if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,dst)<=1) {
 
 			ready();
 			
@@ -1220,12 +1247,12 @@ public class Hero extends Char {
 	private boolean actPickUp( HeroAction.PickUp action ) {
         if(!TaintedRogueAPI.canInteract(this)){ready();return false;}
 		int dst = action.dst;
-		if (pos == dst) {
+		if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,dst)==0) {
 			
-			Heap heap = Dungeon.level.heaps.get( pos );
+			Heap heap = Dungeon.level.heaps.get( dst );
 			if (heap != null) {
 				Item item = heap.peek();
-				if (item.doPickUp( this )) {
+				if (item.doPickUp(this,dst)) {
 					heap.pickUp();
                     TaintedRogueAPI.hungerCost(this,TaintedRogueRules.PICKUP_HUNGER);
 
@@ -1266,7 +1293,7 @@ public class Hero extends Char {
 					}
 
 					//allow the hero to move between levels even if they can't collect the item
-					if (Dungeon.level.getTransition(pos) != null){
+					if (dst==pos&&Dungeon.level.getTransition(pos) != null){
 						throwItems();
 					} else {
 						heap.sprite.drop();
@@ -1303,7 +1330,7 @@ public class Hero extends Char {
 	private boolean actOpenChest( HeroAction.OpenChest action ) {
         if(!TaintedRogueAPI.canInteract(this)){ready();return false;}
 		int dst = action.dst;
-		if (Dungeon.level.adjacent( pos, dst ) || pos == dst) {
+		if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,dst)<=1) {
 			path = null;
 			
 			Heap heap = Dungeon.level.heaps.get( dst );
@@ -1364,7 +1391,7 @@ public class Hero extends Char {
 	private boolean actUnlock( HeroAction.Unlock action ) {
 		int doorCell = action.dst;
         if(com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.CommunityAPI.lockedDoor(Dungeon.level,doorCell)){ready();return false;}
-		if (Dungeon.level.adjacent( pos, doorCell )) {
+		if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,doorCell)<=1) {
 			path = null;
 			
 			boolean hasKey = false;
@@ -1372,8 +1399,10 @@ public class Hero extends Char {
 			
 			if(door==Terrain.RED_DOOR){
                 hasKey=belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.keys.RedKey.class)!=null;
+            } else if (door == Terrain.LOCKED_DOOR && com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.cheeseDoor(Dungeon.level,doorCell)) {
+                hasKey=belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.keys.CheeseKey.class)!=null;
             } else if (door == Terrain.LOCKED_DOOR
-					&& Notes.keyCount(new IronKey(Dungeon.depth)) > 0) {
+                    && Notes.keyCount(new IronKey(Dungeon.depth)) > 0) {
 				
 				hasKey = true;
 
@@ -1426,7 +1455,7 @@ public class Hero extends Char {
 	private boolean actMine(HeroAction.Mine action){
         if(TaintedRogueAPI.ghost(this)){ready();return false;}
         if (Dungeon.level.map[action.dst]==Terrain.FREEZER && com.shatteredpixel.shatteredpixeldungeon.levels.FrozenEnvironment.applies(Dungeon.level)
-                && Dungeon.level.adjacent(pos,action.dst)){
+                && (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,action.dst)==1)){
             path=null;
             sprite.attack(action.dst, ()->{
                 com.shatteredpixel.shatteredpixeldungeon.levels.FrozenEnvironment.breakFreezer(Dungeon.level,action.dst);
@@ -1434,7 +1463,7 @@ public class Hero extends Char {
             });
             return false;
         }
-        if (Dungeon.level.adjacent(pos,action.dst) && belongings.getItem(Pickaxe.class)!=null
+        if ((com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,action.dst)==1) && belongings.getItem(Pickaxe.class)!=null
                 && Dungeon.level.map[action.dst]==Terrain.CATACOMB_CRACKED
                 && com.shatteredpixel.shatteredpixeldungeon.levels.rooms.RegionalRooms.mineable(Dungeon.level,action.dst)) {
             path=null;
@@ -1443,7 +1472,7 @@ public class Hero extends Char {
                 Sample.INSTANCE.play(Assets.Sounds.MINE);spendAndNext(TICK);ready();
             });return false;
         }
-		if (Dungeon.level.adjacent(pos, action.dst)){
+		if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,action.dst)==1){
 			path = null;
 			if ((Dungeon.level.map[action.dst] == Terrain.WALL
 					|| Dungeon.level.map[action.dst] == Terrain.WALL_DECO
@@ -1568,7 +1597,7 @@ public class Hero extends Char {
 			ready();
 			return false;
 
-		} else if (!Dungeon.level.locked && transition != null && transition.inside(pos)) {
+		} else if (!Dungeon.level.locked && transition != null && com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.touches(this,transition)) {
 
 			if (transition.forkRoute != null ? RouteGame.activate(this, transition)
 					: Dungeon.level.activateTransition(this, transition)){
@@ -1647,6 +1676,7 @@ public class Hero extends Char {
 	}
 	
 	public void rest( boolean fullRest ) {
+        ilgaarRest();
 		spendAndNextConstant( TIME_TO_REST );
 		if (hasTalent(Talent.HOLD_FAST)){
 			if (heroClass != HeroClass.WARRIOR || buff(BrokenSeal.WarriorShield.class) != null) {
@@ -1683,7 +1713,8 @@ public class Hero extends Char {
         if(MechanicalHunterAPI.robot(this)&&belongings.thrownWeapon==null)damage=MechanicalHunterAPI.proc(this,enemy,damage);
 
 		if (wep != null) {
-			damage = wep.proc( this, enemy, damage );
+			damage = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokGearAPI.hit(this,wep,enemy,damage);
+            damage = wep.proc( this, enemy, damage );
 		} else {
 
 			if (buff(BodyForm.BodyFormBuff.class) != null && buff(BodyForm.BodyFormBuff.class).enchant() != null){
@@ -1846,7 +1877,9 @@ public class Hero extends Char {
 		int effectiveDamage = preHP - postHP;
 
 		if (effectiveDamage <= 0) return;
+        com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.hurt(this);
         com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.heroHurt(effectiveDamage);
+        if(src instanceof Hunger)HereticAPI.meatPain(this);
         HereticAPI.hurt(this);
 		com.shatteredpixel.shatteredpixeldungeon.items.artifacts.StoneSkull.onHeroDamage(this, effectiveDamage);
 
@@ -1983,12 +2016,16 @@ public class Hero extends Char {
         boolean adjacent = Dungeon.level.adjacent(pos, target);
         HeroAction navigation = curAction;
         boolean automatic = navigation != null && navigation.automaticNavigation(adjacent);
-		if (adjacent && !automatic) {
+		if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BetrayerJump.class)!=null) {
+            path = null;
+            step = com.shatteredpixel.shatteredpixeldungeon.content.BetrayerEffects.nextJump(this,target,navigation!=null&&navigation.approachOnly());
+        } else if (adjacent && !automatic) {
 
 			path = null;
 
-			if (Actor.findChar( target ) == null) {
-				if (Dungeon.level.passable[target] || Dungeon.level.avoid[target]) {
+			if (Actor.findCharExcept(target,this)==null) {
+                int giant=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this);
+                if (Dungeon.level.passable[target] || Dungeon.level.avoid[target] || (giant>0&&com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.breakable(Dungeon.level,target))) {
 					step = target;
 				}
 
@@ -2002,7 +2039,7 @@ public class Hero extends Char {
 			if (path == null || path.isEmpty()) return false;
 			step = path.removeFirst();
             // Keep the original final-step occupancy check, including unseen actors.
-            if (step == target && Actor.findChar(target) != null) return false;
+            if (step == target && Actor.findCharExcept(target,this)!=null) return false;
 
 		}
 
@@ -2010,6 +2047,8 @@ public class Hero extends Char {
             step=com.shatteredpixel.shatteredpixeldungeon.actors.buffs.GuardianMind.reverseStep(pos,step);
             if(step<0){interrupt();spend(1f);return true;}
         }
+        if (step != -1 && buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BetrayerJump.class)!=null
+                && !com.shatteredpixel.shatteredpixeldungeon.content.BetrayerEffects.validJump(this,pos,step)) return false;
         // A J$ safe script cannot accidentally step onto a discovered trap,
         // even when a native action or reversed movement selected the final cell.
         if (step != -1 && com.shatteredpixel.shatteredpixeldungeon.jdollar.ProgrammingChallenge.avoidsKnownTrap(this,step)) return false;
@@ -2044,7 +2083,13 @@ public class Hero extends Char {
 			}
 
 			int oldPos = pos;
+            if(com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this)>0){
+                com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.revealMimics(this,step);
+                if(com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.smash(this,step)){SafePathing.newGoal(this);spend(1);return true;}
+                if(!com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.valid(this,step,com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this)>=4))return false;
+            }
 			move(step);
+            if(pos==oldPos&&com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this)>0)return false;
 			sprite.move(oldPos, pos);
 
 			spend( delay / speed() );
@@ -2083,7 +2128,7 @@ public class Hero extends Char {
 
 
 		HeroAction action;
-        Char ch = Actor.findChar( cell );
+        Char ch = Actor.findCharExcept(cell,this);
         if(ch==null)ch=com.shatteredpixel.shatteredpixeldungeon.actors.mobs.JasgMobs.targetAt(cell);
 		Heap heap = Dungeon.level.heaps.get( cell );
 
@@ -2110,9 +2155,16 @@ public class Hero extends Char {
 
 			action = new HeroAction.Mine( cell );
 
-		} else if (heap != null && TaintedRogueAPI.canInteract(this)
+		} else if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this)>0
+                && Dungeon.level.getTransition(cell)!=null
+                && com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,cell)==0
+                && !Dungeon.level.locked && !Dungeon.level.plants.containsKey(cell)
+                && (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth)<26||Dungeon.branch>=2||Dungeon.level.getTransition(cell).forkRoute!=null
+                    ||Dungeon.level.getTransition(cell).type==LevelTransition.Type.REGULAR_ENTRANCE)) {
+            action=new HeroAction.LvlTransition(cell);
+        } else if (heap != null && TaintedRogueAPI.canInteract(this)
 				//moving to an item doesn't auto-pickup when enemies are near...
-				&& (visibleEnemies.size() == 0 || cell == pos ||
+				&& (visibleEnemies.size() == 0 || com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,cell)==0 ||
 				//...but only for standard heaps. Chests and similar open as normal.
 				(heap.type != Type.HEAP && heap.type != Type.FOR_SALE))) {
 
@@ -2138,10 +2190,10 @@ public class Hero extends Char {
 			
 		} else if (Dungeon.level.getTransition(cell) != null
 				//moving to a transition doesn't automatically trigger it when enemies are near
-				&& (visibleEnemies.size() == 0 || cell == pos)
+				&& (visibleEnemies.size() == 0 || com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,cell)==0)
 				&& !Dungeon.level.locked
 				&& !Dungeon.level.plants.containsKey(cell)
-				&& (Dungeon.depth < 26 || Dungeon.branch >= 2 || Dungeon.level.getTransition(cell).forkRoute != null
+				&& (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) < 26 || Dungeon.branch >= 2 || Dungeon.level.getTransition(cell).forkRoute != null
 					|| Dungeon.level.getTransition(cell).type == LevelTransition.Type.REGULAR_ENTRANCE) ) {
 
 			action = new HeroAction.LvlTransition( cell );
@@ -2158,12 +2210,18 @@ public class Hero extends Char {
 		return true;
 	}
 	
+    /** Othala awards a level, not its normal talent point. */
+    public void futharkLevel(){
+        lvl++;attackSkill++;defenseSkill++;
+        for(int tier=1;tier<=4;tier++)if(lvl>=Talent.tierLevelThresholds[tier]&&lvl<Talent.tierLevelThresholds[tier+1]){com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect(this,com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkState.class).skipped[tier-1]++;break;}
+        updateHT(true);
+    }
 	public void earnExp( int exp, Class source ) {
         if(source!=AscensionChallenge.class)exp=com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldBlessings.experience(this,exp);
 
 		//xp granted by ascension challenge is only for on-exp gain effects
 		if (source != AscensionChallenge.class) {
-			this.exp += exp;
+			this.exp = (int)Math.min(Integer.MAX_VALUE,(long)this.exp + exp);
 		}
 		float percent = exp/(float)maxExp();
 
@@ -2215,7 +2273,7 @@ public class Hero extends Char {
 				buff(Talent.WandPreservationCounter.class).detach();
 			}
 
-			if (lvl < MAX_LEVEL) {
+			if (lvl < MAX_LEVEL || (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() && lvl < Integer.MAX_VALUE-1)) {
 				lvl++;
 				levelUp = true;
 				
@@ -2265,7 +2323,7 @@ public class Hero extends Char {
 	}
 	
 	public static int maxExp( int lvl ){
-		return 5 + lvl * 5;
+		return (int)Math.min(Integer.MAX_VALUE,5L+Math.max(1,lvl)*5L);
 	}
 	
 	public boolean isStarving() {
@@ -2274,7 +2332,7 @@ public class Hero extends Char {
 	
     /** FlavourBuff durations are already scaled through resist(); do not scale damage classes. */
     @Override public float resist(Class effect){float f=super.resist(effect);if(FlavourBuff.class.isAssignableFrom(effect)&&TaintedHeroAPI.negativeTimed(effect))f*=TaintedRules.negativeDuration(pointsInTalent(Talent.STEEL_VEINS));return f;}
-    @Override public boolean isImmune(Class effect){return (belongings!=null&&belongings.armor() instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.WinterJacket&&com.shatteredpixel.shatteredpixeldungeon.items.armor.WinterJacket.protects(effect))||(MechanicalHunterAPI.robot(this)&&MechanicalHunterAPI.immune(effect))||TaintedHuntressAPI.immune(this,effect)||super.isImmune(effect);}
+    @Override public boolean isImmune(Class effect){return (belongings!=null && com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.skeleton() && (Bleeding.class.isAssignableFrom(effect)||Poison.class.isAssignableFrom(effect)))||com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.gasImmune(this,effect)||(belongings!=null&&belongings.armor() instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.WinterJacket&&com.shatteredpixel.shatteredpixeldungeon.items.armor.WinterJacket.protects(effect))||(MechanicalHunterAPI.robot(this)&&MechanicalHunterAPI.immune(effect))||TaintedHuntressAPI.immune(this,effect)||super.isImmune(effect);}
     @Override public boolean isInvulnerable(Class effect){return (TaintedRogueAPI.invulnerable(this)&&!Hunger.class.isAssignableFrom(effect))||com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.god()||super.isInvulnerable(effect);}
 	@Override
 	public boolean add( Buff buff ) {
@@ -2328,10 +2386,10 @@ public class Hero extends Char {
 
 	@Override
 	public void die( Object cause ) {
-        if(TaintedRogueAPI.invulnerable(this)&&!(cause instanceof Hunger))return;
-        if(!(cause instanceof Hunger)&&TaintedRogueAPI.survive(this))return;
+        if(!devilDeal(cause)&&TaintedRogueAPI.invulnerable(this)&&!(cause instanceof Hunger))return;
+        if(!devilDeal(cause)&&!(cause instanceof Hunger)&&TaintedRogueAPI.survive(this))return;
         if(ghostForm){ghostForm=false;ghostHP=-1;}
-        if(com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.god()){HP=Math.max(1,HP);return;}
+        if(!devilDeal(cause)&&com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.god()){HP=Math.max(1,HP);return;}
 		
 		curAction = null;
 
@@ -2339,8 +2397,9 @@ public class Hero extends Char {
 
 		//look for ankhs in player inventory, prioritize ones which are blessed.
 		for (Ankh i : belongings.getAllItems(Ankh.class)){
-            if(MechanicalHunterAPI.robot(this))break;
-			if (ankh == null || i.isBlessed()) {
+            if(devilDeal(cause)||MechanicalHunterAPI.robot(this))break;
+			if (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() && !i.isBlessed()) continue;
+            if (ankh == null || i.isBlessed()) {
 				ankh = i;
 			}
 		}
@@ -2461,6 +2520,7 @@ public class Hero extends Char {
 			@Override
 			public void call() {
 				GameScene.gameOver();
+                if(devilDeal(cause))GameScene.show(new com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage(Messages.get(com.shatteredpixel.shatteredpixeldungeon.items.tarot.TarotCard.ReversedDevil.class,"deal")));
 				Sample.INSTANCE.play( Assets.Sounds.DEATH );
 			}
 		});
@@ -2496,7 +2556,9 @@ public class Hero extends Char {
         boolean wasHighGrass = Dungeon.level.map[step] == Terrain.HIGH_GRASS;
 
 		super.move( step, travelling);
-        if(travelling&&oldPos!=pos&&Dungeon.level.distance(oldPos,pos)==1)TaintedHeroAPI.moved(this);
+        if(travelling&&oldPos!=pos)com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MinerArtifacts.moved(this);
+        if(travelling&&oldPos!=pos&&Dungeon.level.distance(oldPos,pos)==1){TaintedHeroAPI.moved(this);com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.stepped(this,oldPos);}
+        else if(oldPos!=pos&&com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(this)>0)com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.collect(this);
 		
 		if (!flying && travelling) {
 			if (Dungeon.level.water[pos]) {
@@ -2576,8 +2638,11 @@ public class Hero extends Char {
                     if(com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.CommunityAPI.lockedDoor(Dungeon.level,doorCell)){ready();return;}
                     com.shatteredpixel.shatteredpixeldungeon.items.keys.RedKey key=belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.keys.RedKey.class);
                     hasKey=key!=null; if(hasKey){key.detach(belongings.backpack);Level.set(doorCell,Terrain.DOOR);}
+                } else if (door == Terrain.LOCKED_DOOR && com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.cheeseDoor(Dungeon.level,doorCell)) {
+                    Item key=belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.keys.CheeseKey.class);
+                    hasKey=key!=null;if(hasKey){key.detach(belongings.backpack);Level.set(doorCell,Terrain.DOOR);}
                 } else if (door == Terrain.LOCKED_DOOR) {
-					hasKey = Notes.remove(new IronKey(Dungeon.depth));
+                    hasKey = Notes.remove(new IronKey(Dungeon.depth));
 					if (hasKey) {
 						if (keyUseTrack != null){
 							keyUseTrack.processIronLockOpened();
@@ -2615,6 +2680,7 @@ public class Hero extends Char {
 		} else if (curAction instanceof HeroAction.OpenChest) {
 			
 			Heap heap = Dungeon.level.heaps.get( ((HeroAction.OpenChest)curAction).dst );
+            if(heap==null){curAction=null;super.onOperateComplete();return;}
 			SkeletonKey.keyRecharge skele = buff(SkeletonKey.keyRecharge.class);
 			SkeletonKey.KeyReplacementTracker keyUseTrack = buff(SkeletonKey.KeyReplacementTracker.class);
 
@@ -2624,7 +2690,7 @@ public class Hero extends Char {
 				GLog.n(Messages.get(this, "key_distracted"));
 				spend(2*Key.TIME_TO_UNLOCK);
 				Buff.affect(this, Hunger.class).affectHunger(-4);
-			} else if (Dungeon.level.distance(pos, heap.pos) <= 1){
+			} else if (com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.distanceTo(this,heap.pos)<=1){
 				boolean hasKey = true;
 				if (heap.type == Type.SKELETON || heap.type == Type.REMAINS || heap.type == Type.FROZEN_SKULL) {
 					Sample.INSTANCE.play( Assets.Sounds.BONES );

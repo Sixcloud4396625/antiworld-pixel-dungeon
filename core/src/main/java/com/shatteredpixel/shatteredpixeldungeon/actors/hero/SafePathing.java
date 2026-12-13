@@ -32,6 +32,7 @@ public final class SafePathing {
         Level level = Dungeon.level;
         if (goal < 0 || goal >= level.length() || goal == hero.pos) return null;
         boolean[] knownPassable = new boolean[level.length()];
+        boolean giant=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus(hero)>0;
         for (int p = 0; p < level.length(); p++) {
             // Revealed traps are AVOID rather than PASSABLE in SPD. They are
             // physically walkable, but the danger mask controls when to use them.
@@ -54,8 +55,17 @@ public final class SafePathing {
         bombs(hero, level, mask);
         warnings(hero, mask);
         // Keep native flight/occupancy rules; override removes only the risk overlay.
-        PathFinder.Path path = HazardEscapePolicy.find(level.width(), level.height(),
-                hero.pos, goal, normal, mask.hazards(), forced, approach);
+        PathFinder.Path path;
+        if(giant){
+            boolean[] cells=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.routeCells(hero,level);
+            boolean[] walls=new boolean[cells.length],unknown=new boolean[cells.length];
+            for(int i=0;i<cells.length;i++){
+                walls[i]=cells[i]&&level.solid[i];
+                unknown[i]=!level.visited[i]&&!level.mapped[i]&&!sees(hero,i);
+            }
+            int contact=action!=null&&action.approachOnly()?1:action instanceof HeroAction.PickUp||action instanceof HeroAction.Buy||action instanceof HeroAction.LvlTransition?0:-1;
+            path=GiantPathing.find(level.width(),level.height(),com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.size(hero,level),hero.pos,goal,cells,walls,mask.hazards(),unknown,forced,contact);
+        }else path=HazardEscapePolicy.find(level.width(), level.height(),hero.pos,goal,normal,mask.hazards(),forced,approach);
         if(path!=null&&!path.isEmpty()&&!route.accept(hero.pos,path.getFirst()))return null;
         return path;
     }
@@ -140,7 +150,8 @@ public final class SafePathing {
 
     private static boolean dangerousBlob(Hero hero, Blob blob) {
         if (blob instanceof GooWarn) return true;
-        if(blob instanceof HydrogenSulfide)return !hero.isImmune(Poison.class);
+        if(blob instanceof com.shatteredpixel.shatteredpixeldungeon.actors.blobs.PainCloud)return !hero.isImmune(blob.getClass());
+        if(blob instanceof HydrogenSulfide)return !hero.isImmune(blob.getClass()) && !hero.isImmune(Poison.class);
         if(blob instanceof CrownGas.ColdGas)return !hero.isImmune(com.shatteredpixel.shatteredpixeldungeon.items.AlchemistEffects.BurningCold.class);
         if (blob instanceof com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MagicalFireRoom.EternalFire) return !hero.isImmune(blob.getClass());
         if (blob instanceof Fire || blob instanceof Inferno) return !hero.isImmune(Fire.class) && !hero.isImmune(Burning.class);

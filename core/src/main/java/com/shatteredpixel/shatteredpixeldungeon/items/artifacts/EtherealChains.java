@@ -353,8 +353,8 @@ public class EtherealChains extends Artifact {
 			}
 			partialCharge += levelPortion*6f;
 
-			if (exp > 100+level()*100 && level() < levelCap){
-				exp -= 100+level()*100;
+			if (exp > com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(100, 100, level()) && canGainLevel()){
+				exp -= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(100, 100, level());
 				GLog.p( Messages.get(this, "levelup") );
 				Catalog.countUses(EtherealChains.class, 2);
 				upgrade();

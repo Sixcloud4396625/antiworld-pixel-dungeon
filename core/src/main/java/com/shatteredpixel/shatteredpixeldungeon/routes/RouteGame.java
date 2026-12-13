@@ -105,11 +105,12 @@ public final class RouteGame {
         localFalls.add(floorId);
     }
     public static boolean localFall() {
-        RouteRegistry.Floor<Level> f=currentFloor(); return f!=null && localFalls.contains(f.id);
+        RouteRegistry.Floor<Level> f=currentFloor(); return RagnarokRoutes.extra(Dungeon.depth) || f!=null && localFalls.contains(f.id);
     }
     public static void registerBoss(String id, String floorId) { graph.registerBoss(id, floorId); }
     public static void registerEnding(RouteRegistry.Ending ending) { graph.registerEnding(ending); }
     public static RouteRegistry.Floor<Level> floor(int depth, int branch) {
+        if (RagnarokDepthRules.extra(depth)) return RagnarokRoutes.extraFloor(depth,branch);
         if (!RouteRegistry.validAddress(depth,branch)) return null;
         return graph.floor(new RouteRegistry.Address(depth, branch));
     }
@@ -122,6 +123,7 @@ public final class RouteGame {
         RouteRegistry.Floor<Level> f = floor(depth, branch);
         if (f != null) {
             if(branch==1&&depth>=11&&depth<=14&&com.shatteredpixel.shatteredpixeldungeon.content.DinosaurContent.selected())return new ResinCaveLevel();
+            if (RagnarokRoutes.extra(depth)) return f.create();
             Level variant = ContentGame.createVariant(f);
             return variant != null ? variant : f.create();
         }
@@ -209,7 +211,7 @@ public final class RouteGame {
     }
     /** Validate explicit geometry and prevent falls into nonexistent alternate floors. */
     public static void validateLevel(Level level) {
-        if (Dungeon.branch < 2) return;
+        if (Dungeon.branch < 2 || level instanceof RagnarokExtraLevel) return;
         Set<String> anchors = new HashSet<>();
         if (level.transitions.isEmpty()) throw new IllegalStateException("Alternate floor needs an arrival point");
         for (LevelTransition t : level.transitions) {
@@ -233,6 +235,14 @@ public final class RouteGame {
         transition.forkAnchor = RouteRegistry.id(id); return transition;
     }
     public static boolean allowed(LevelTransition t) {
+        if(Dungeon.level instanceof RagnarokExtraLevel) {
+            if(t.forkReserved!=null) return false;
+            if(t.type==LevelTransition.Type.SURFACE) return true;
+            if(floor(t.destDepth,t.destBranch)==null) return false;
+            if(t.ragnarokRoute==null) return Dungeon.branch<2 || t.type==LevelTransition.Type.REGULAR_EXIT;
+            RouteRegistry.Route r=graph.route(t.ragnarokRoute);
+            return r!=null && r.allowed(run);
+        }
         if(Dungeon.level instanceof FinalDesertLevel&&((FinalDesertLevel)Dungeon.level).terminal())return false;
         if(t.forkReserved!=null)return false;
         if(Dungeon.level instanceof SaucerLevel.Arena&&!((SaucerLevel.Arena)Dungeon.level).defeated())return false;
@@ -253,7 +263,7 @@ public final class RouteGame {
     }
     /** Called before native quest-specific overrides, which only understand native branches. */
     public static boolean activate(Hero hero, LevelTransition t) {
-        if (t.forkRoute == null || Dungeon.level.locked || !hero.isAlive() || !t.inside(hero.pos) || !allowed(t)) return false;
+        if (t.forkRoute == null || Dungeon.level.locked || !hero.isAlive() || !com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.touches(hero,t) || !allowed(t)) return false;
         if(Dungeon.level instanceof TearKingLevel && com.shatteredpixel.shatteredpixeldungeon.content.TearsContent.down(20).equals(t.forkRoute) && !((TearKingLevel)Dungeon.level).transporting())return Dungeon.level.activateTransition(hero,t);
         if (com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.ENTRY.equals(t.forkRoute))
             return com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.prompt(hero,t,()->activateDirect(t));
@@ -277,6 +287,8 @@ public final class RouteGame {
         Game.switchScene(InterlevelScene.class); return true;
     }
     public static LevelTransition arrival(Level level, LevelTransition source) throws IOException {
+        if(level instanceof RagnarokExtraLevel) return level.getTransition(source.type==LevelTransition.Type.REGULAR_EXIT||source.type==LevelTransition.Type.BRANCH_EXIT?LevelTransition.Type.REGULAR_ENTRANCE:LevelTransition.Type.REGULAR_EXIT);
+        source=RagnarokRoutes.arrivalSource(source);
         RouteRegistry.Floor<Level> dest=currentFloor();
         if(dest!=null&&arrivalHooks.containsKey(dest.id))arrivalHooks.get(dest.id).accept(level,source);
         if (source.forkRoute == null) return level.getTransition(source.destType);
@@ -295,7 +307,9 @@ public final class RouteGame {
         return match;
     }
     public static void traversed(LevelTransition transition) {
-        if (transition.forkRoute != null) MetaGame.event("route." + transition.forkRoute);
+        if(RagnarokRoutes.extra(Dungeon.depth)) return; // record the original edge only on final arrival
+        String id=transition.ragnarokRoute!=null?transition.ragnarokRoute:transition.forkRoute;
+        if (id != null) MetaGame.event("route." + id);
     }
     /** Bosses supplied by future content use this stable event, not their floor number. */
     public static boolean bossDefeated(String bossId) {
@@ -307,6 +321,7 @@ public final class RouteGame {
         com.shatteredpixel.shatteredpixeldungeon.content.BonusRegionAPI.bossDefeated();
         com.shatteredpixel.shatteredpixeldungeon.content.TearsContent.offer();
         com.shatteredpixel.shatteredpixeldungeon.content.JasgContent.offer(bossId);
+        BranchHintAPI.defeated(bossId);
         // Keep DEV1 event aliases for existing extension rules, but only after validation.
         switch (bossId) {
             case "goo": case "tengu": case "dm300": case "dwarf_king": case "yog":

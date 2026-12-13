@@ -164,10 +164,10 @@ public class Heap implements Bundlable {
 			sprite.view(this).place( pos );
 		}
 		
-		return item;
-	}
-	
-	public Item peek() {
+        return item;
+    }
+
+    public Item peek() {
 		return items.peek();
 	}
 	
@@ -177,7 +177,7 @@ public class Heap implements Bundlable {
 		if (item.stackable && type != Type.FOR_SALE) {
 			
 			for (Item i : items) {
-				if (i.isSimilar( item )) {
+				if (i.canMerge( item )) {
 					item = i.merge( item );
 					break;
 				}
@@ -214,7 +214,7 @@ public class Heap implements Bundlable {
 		if (index != -1) {
 			items.remove( index );
 			for (Item i : items) {
-				if (i.isSimilar( b )) {
+				if (i.canMerge( b )) {
 					i.merge( b );
 					return;
 				}
@@ -250,7 +250,7 @@ public class Heap implements Bundlable {
 			} else if (item instanceof Dewdrop) {
 				items.remove( item );
 				evaporated = true;
-			} else if (item instanceof MysteryMeat || item instanceof FrozenCarpaccio) {
+			} else if ((item instanceof MysteryMeat&&!com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(item)) || item instanceof FrozenCarpaccio) {
 				replace( item, ChargrilledMeat.cook( item.quantity ) );
 				burnt = true;
 			} else if (item instanceof Bomb) {
@@ -347,7 +347,7 @@ public class Heap implements Bundlable {
 		
 		boolean frozen = false;
 		for (Item item : items.toArray( new Item[0] )) {
-			if (item instanceof MysteryMeat) {
+			if (item instanceof MysteryMeat&&!com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(item)) {
 				replace( item, FrozenCarpaccio.cook( (MysteryMeat)item ) );
 				frozen = true;
 			} else if (item instanceof Potion && !item.unique) {

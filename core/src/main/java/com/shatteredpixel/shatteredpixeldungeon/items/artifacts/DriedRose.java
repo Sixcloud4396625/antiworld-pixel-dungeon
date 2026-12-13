@@ -248,7 +248,7 @@ public class DriedRose extends Artifact {
 		if (isEquipped( Dungeon.hero )){
 			if (!curseDisablesEffect()){
 
-				if (level() < levelCap)
+				if (canGainLevel())
 					desc+= "\n\n" + Messages.get(this, "desc_hint");
 
 			} else {
@@ -343,7 +343,7 @@ public class DriedRose extends Artifact {
 			image = ItemSpriteSheet.ARTIFACT_ROSE2;
 
 		//For upgrade transferring via well of transmutation
-		droppedPetals = Math.max( level(), droppedPetals );
+		if (!com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) droppedPetals = Math.max( level(), droppedPetals );
 		
 		if (ghost != null){
 			ghost.updateRose();
@@ -508,7 +508,7 @@ public class DriedRose extends Artifact {
 			if (rose == null){
 				GLog.w( Messages.get(this, "no_rose") );
 				return false;
-			} if ( rose.level() >= rose.levelCap ){
+			} if ( !rose.canGainLevel() ){
 				GLog.i( Messages.get(this, "no_room") );
 				hero.spendAndNext(pickupDelay());
 				return true;
@@ -516,7 +516,7 @@ public class DriedRose extends Artifact {
 
 				rose.upgrade();
 				Catalog.countUse(rose.getClass());
-				if (rose.level() == rose.levelCap) {
+				if (!rose.canGainLevel()) {
 					GLog.p( Messages.get(this, "maxlevel") );
 				} else
 					GLog.i( Messages.get(this, "levelup") );
@@ -602,7 +602,7 @@ public class DriedRose extends Artifact {
 			//same dodge as the hero
 			defenseSkill = (Dungeon.hero.lvl+4);
 			if (rose == null) return;
-			HT = 40 + 10*rose.effectiveLevel();
+			HT = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(40L + 10L*rose.effectiveLevel());
             syncRing();
 		}
 
@@ -798,10 +798,10 @@ public class DriedRose extends Artifact {
 
 			} else {
 
-				int depth = (Dungeon.depth - 1) / 5;
+				int depth = (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) - 1) / 5;
 
 				//only some lines are said on the first floor of a depth
-				int variant = Dungeon.depth % 5 == 1 ? Random.IntRange(1, 3) : Random.IntRange(1, 6);
+				int variant = com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) % 5 == 1 ? Random.IntRange(1, 3) : Random.IntRange(1, 6);
 
 				switch (depth) {
 					case 0:
@@ -828,7 +828,7 @@ public class DriedRose extends Artifact {
 		}
 		
 		public void sayBoss(){
-			int depth = (Dungeon.depth - 1) / 5;
+			int depth = (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) - 1) / 5;
 			
 			switch(depth){
 				case 0:
@@ -1073,4 +1073,9 @@ public class DriedRose extends Artifact {
 		}
 	
 	}
+
+    @Override protected void refreshRagnarokLevel() {
+        image = level() >= 10 ? ItemSpriteSheet.ARTIFACT_ROSE3 : level() >= 5 ? ItemSpriteSheet.ARTIFACT_ROSE2 : ItemSpriteSheet.ARTIFACT_ROSE1;
+        if (ghost != null) ghost.updateRose();
+    }
 }

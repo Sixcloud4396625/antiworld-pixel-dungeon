@@ -39,7 +39,7 @@ public class MossyClump extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 10(16) -> 15(31) -> 20(51)
-		return 10+5*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(10, 5, level());
 	}
 
 	@Override
@@ -59,7 +59,7 @@ public class MossyClump extends Trinket {
 		if (level == -1){
 			return 0f;
 		} else {
-			return 0.25f + 0.25f*level;
+			return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.chance(0.25f + 0.25f*level) : 0.25f + 0.25f*level;
 		}
 	}
 

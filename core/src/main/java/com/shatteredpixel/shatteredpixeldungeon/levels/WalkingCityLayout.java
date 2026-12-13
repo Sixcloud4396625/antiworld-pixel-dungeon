@@ -9,9 +9,9 @@ public final class WalkingCityLayout {
     public static final int WALL=0, STREET=1, PLAZA=2, COURT=3, FLOOR=4, DOOR=5, SEALED=6, WATER=7, GRASS=8, ROOF=9;
     public final int w,h,entry,exit;
     public final int[] cells;
-    private WalkingCityLayout(long seed){
+    private WalkingCityLayout(long seed,boolean expanded){
         Random random=new Random(seed);
-        w=43+random.nextInt(2)*10; h=43+random.nextInt(2)*10;
+        int scale=expanded?2:1;w=(43+random.nextInt(2)*10)*scale; h=(43+random.nextInt(2)*10)*scale;
         cells=new int[w*h]; Arrays.fill(cells,WALL);
         for(int y=1;y<h-1;y++) for(int x=1;x<w-1;x++) cells[x+y*w]=STREET;
         // Ten-cell blocks, with two-cell streets between independent buildings.
@@ -37,7 +37,8 @@ public final class WalkingCityLayout {
         boolean sealed=false; for(int c:cells) if(c==SEALED) sealed=true;
         if(!sealed) for(int p=0;p<cells.length;p++) if(cells[p]==DOOR && p/w%10!=3){cells[p]=SEALED;break;}
     }
-    public static WalkingCityLayout make(long seed){return new WalkingCityLayout(seed);}
+    public static WalkingCityLayout make(long seed){return make(seed,false);}
+    public static WalkingCityLayout make(long seed,boolean expanded){return new WalkingCityLayout(seed,expanded);}
     public boolean[] reachable(){
         boolean[] seen=new boolean[cells.length]; ArrayDeque<Integer> queue=new ArrayDeque<>();
         seen[entry]=true; queue.add(entry);

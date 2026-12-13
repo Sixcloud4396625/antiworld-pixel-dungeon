@@ -195,6 +195,7 @@ public final class AncientExpansionMobs {
         @Override protected boolean act(){Level l=Dungeon.level;if(!ready()){spend(TICK);return true;}
             for(int p:visibleTraps){Trap t=l.traps.get(p,null);if(t!=null&&t.active){t.hide();Level.set(p,Terrain.SECRET_TRAP,l);GameScene.updateMap(p);}}visibleTraps=new int[0];
             if(pendingMode!=0){areaHit(pending,this,damageRoll());pendingMode=0;pending=new int[0];spend(TICK);return true;}
+            if(com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.cage(this)){spend(TICK);return true;}
             int choice=Random.Int(HP<=HT/2?7:6);
             switch(choice){
                 case 0:if(range()<=1){areaHit(around(1),this,damageRoll());break;}step(false);break;
@@ -205,6 +206,12 @@ public final class AncientExpansionMobs {
                 case 6:step(true);break;
                 default:step(false);
             }spend(TICK);return true;
+        }
+        @Override public void die(Object cause){
+            boolean first=!RouteGame.context().event("boss."+bossId());
+            int at=pos;super.die(cause);
+            if(first&&RouteGame.context().event("boss."+bossId()))
+                Dungeon.level.drop(new com.shatteredpixel.shatteredpixeldungeon.items.PrisonCardinal(),at).sprite.drop();
         }
         @Override public void storeInBundle(Bundle b){super.storeInBundle(b);b.put("chimera_traps",visibleTraps);}
         @Override public void restoreFromBundle(Bundle b){super.restoreFromBundle(b);visibleTraps=b.getIntArray("chimera_traps");}

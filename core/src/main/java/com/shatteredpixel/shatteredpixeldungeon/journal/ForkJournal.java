@@ -27,16 +27,18 @@ import java.util.*;
 /** Explicit bestiary groups plus automatic inclusion of registered extension items. */
 public final class ForkJournal {
     private ForkJournal(){}
-    private static boolean concrete(Class<?> c){if(!Modifier.isPublic(c.getModifiers())||Modifier.isAbstract(c.getModifiers()))return false;try{c.getConstructor();return true;}catch(NoSuchMethodException e){return false;}}
-    private static void item(Class<?> c){if(!Item.class.isAssignableFrom(c)||!concrete(c))return;
+    private static boolean concrete(Class<?> c){if(c==null||!Modifier.isPublic(c.getModifiers())||Modifier.isAbstract(c.getModifiers()))return false;try{c.getConstructor();return true;}catch(NoSuchMethodException e){return false;}}
+    private static void item(Class<?> c){if(!concrete(c)||!Item.class.isAssignableFrom(c)||com.shatteredpixel.shatteredpixeldungeon.items.journal.DocumentPage.class.isAssignableFrom(c)||c==com.shatteredpixel.shatteredpixeldungeon.items.ProphecyRecord.class)return;
         Catalog cat=com.shatteredpixel.shatteredpixeldungeon.items.tarot.TarotCard.class.isAssignableFrom(c)?Catalog.TAROT:MeleeWeapon.class.isAssignableFrom(c)?Catalog.MELEE_WEAPONS:MissileWeapon.class.isAssignableFrom(c)?Catalog.THROWN_WEAPONS:Armor.class.isAssignableFrom(c)?Catalog.ARMOR:Wand.class.isAssignableFrom(c)?Catalog.WANDS:Ring.class.isAssignableFrom(c)?Catalog.RINGS:Artifact.class.isAssignableFrom(c)?Catalog.ARTIFACTS:Trinket.class.isAssignableFrom(c)?Catalog.TRINKETS:ExoticPotion.class.isAssignableFrom(c)?Catalog.EXOTIC_POTIONS:(Brew.class.isAssignableFrom(c)||Elixir.class.isAssignableFrom(c))?Catalog.BREWS_ELIXIRS:Potion.class.isAssignableFrom(c)?Catalog.POTIONS:ExoticScroll.class.isAssignableFrom(c)?Catalog.EXOTIC_SCROLLS:Scroll.class.isAssignableFrom(c)?Catalog.SCROLLS:Plant.Seed.class.isAssignableFrom(c)?Catalog.SEEDS:Runestone.class.isAssignableFrom(c)?Catalog.STONES:Bomb.class.isAssignableFrom(c)?Catalog.BOMBS:Food.class.isAssignableFrom(c)?Catalog.FOOD:Spell.class.isAssignableFrom(c)?Catalog.SPELLS:EquipableItem.class.isAssignableFrom(c)?Catalog.MISC_EQUIPMENT:Catalog.MISC_CONSUMABLES;
         Catalog.registerFork(cat,c);
+        Catalog special=JournalClassification.item(c);if(special!=null)Catalog.move(special,c);
     }
     private static void group(Bestiary cat,Class<?>... types){for(Class<?> c:types)if(concrete(c)&&Mob.class.isAssignableFrom(c))Bestiary.registerFork(cat,c);}
     private static void family(Bestiary cat,Class<?>... types){for(Class<?> type:types)group(cat,type.getDeclaredClasses());}
     public static void register(){
         for(Class<?> c:ContentGame.registeredItems().keySet())item(c);
         extraItems();
+
         family(Bestiary.REGIONAL,WalkingCityMobs.class);
         family(Bestiary.REGIONAL,ParadiseCityMobs.class);
         group(Bestiary.REGIONAL,AncientMobs.FloorRat.class,AncientMobs.CeilingRat.class,AncientMobs.FloorSlime.class,AncientMobs.CeilingSlime.class,AncientMobs.InvertedFly.class);
@@ -72,7 +74,35 @@ public final class ForkJournal {
         Bestiary.registerFork(Bestiary.TRAP,AlienMobs.Spikes.class);
         Bestiary.registerFork(Bestiary.TRAP,AlienMobs.GasTrap.class);
         family(Bestiary.REGIONAL,DinosaurMob.class,GnomeMobs.class,ForgeMobs.class,ShadowMobs.class,MirrorMobs.class,HardMobs.class,BonusMobs.class,TearsMobs.class);
+        group(Bestiary.BOSSES, SaucerMobs.Commander.class, ReactorMobs.Survivor.class);
+        group(Bestiary.REGIONAL,SaucerMobs.Crawler.class,SaucerMobs.Jumper.class,SaucerMobs.Spitter.class,SaucerMobs.Builder.class,SaucerMobs.Fist.class,ReactorMobs.ThirdArm.class,ReactorMobs.Atomic.class,ReactorMobs.Temporal.class,ReactorMobs.SlimedSkeleton.class);
+        group(Bestiary.NEUTRAL,SaucerMobs.Vendor.class,ReactorMobs.Cleaner.class);
+        Bestiary.move(Bestiary.BOSSES,Multirat.class);Bestiary.move(Bestiary.BOSSES,FungalCore.class);
+        for(Class<?> c:new Class<?>[]{FetidRat.class,GnollTrickster.class,GreatCrab.class,RotLasher.class,RotHeart.class,CrystalGuardian.class,GnollSapper.class,FungalSentry.class,DemonSpawner.class,Pylon.class})Bestiary.move(Bestiary.MINIBOSSES,c);
+        for(Class<?> c:ContentGame.registeredMobs())group(Bestiary.REGIONAL,c);
+        for(Bestiary b:Bestiary.values())for(Class<?> c:new ArrayList<>(b.entities())){Bestiary mode=JournalClassification.difficulty(c);if(mode!=null)Bestiary.move(mode,c);}
+        for(Catalog b:Catalog.values())for(Class<?> c:new ArrayList<>(b.items())){Catalog category=JournalClassification.item(c);if(category!=null)Catalog.move(category,c);}
 
+
+    }
+    public static void ensureItem(Class<?> c){if(c!=null)item(c);}
+    public static void ensureEntity(Class<?> c){
+        if(!concrete(c))return;
+        Bestiary mode=JournalClassification.difficulty(c);
+        if(mode!=null){Bestiary.registerFork(mode,c);return;}
+        if(Mob.class.isAssignableFrom(c))Bestiary.registerFork(Bestiary.REGIONAL,c);
+        else if(Plant.class.isAssignableFrom(c))Bestiary.registerFork(Bestiary.PLANT,c);
+        else if(com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap.class.isAssignableFrom(c))Bestiary.registerFork(Bestiary.TRAP,c);
+    }
+    public static void observe(Mob m){
+        if(com.shatteredpixel.shatteredpixeldungeon.Dungeon.debugRun||m==null)return;
+        Class<?> c=Bestiary.canonical(m.getClass());boolean known=false;
+        for(Bestiary b:Bestiary.values())if(b.entities().contains(c)){known=true;break;}
+        if(!known&&concrete(c)){
+            Bestiary mode=JournalClassification.difficulty(c);
+            Bestiary.registerFork(mode!=null?mode:m.properties().contains(com.shatteredpixel.shatteredpixeldungeon.actors.Char.Property.BOSS)?Bestiary.BOSSES:m.properties().contains(com.shatteredpixel.shatteredpixeldungeon.actors.Char.Property.MINIBOSS)?Bestiary.MINIBOSSES:m.alignment==com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ALLY?Bestiary.ALLY:m.alignment==com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.NEUTRAL?Bestiary.NEUTRAL:Bestiary.REGIONAL,c);
+        }
+        Bestiary.setSeen(c);
     }
     private static void extraItems(){
         item(com.shatteredpixel.shatteredpixeldungeon.plants.Devilberry.Seed.class);

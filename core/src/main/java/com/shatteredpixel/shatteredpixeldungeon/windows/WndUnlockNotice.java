@@ -10,6 +10,10 @@ public class WndUnlockNotice extends Window {
     private float remaining=3f;
     public WndUnlockNotice(String id){
         int width=120;
+        if(com.shatteredpixel.shatteredpixeldungeon.content.DjinnRewards.isNothing(id)){
+            RenderedTextBlock nothing=PixelScene.renderTextBlock(Messages.get(this,"nothing"),8);
+            nothing.maxWidth(width-8);nothing.setPos((width-nothing.width())/2,5);add(nothing);resize(width,(int)nothing.bottom()+5);return;
+        }
         String title=WndMetaProgress.unlockLabel(id);
         int separator=title.indexOf(" — ");if(separator>=0)title=title.substring(0,separator);
         RenderedTextBlock name=PixelScene.renderTextBlock(title,8);name.maxWidth(width-4);name.setPos((width-name.width())/2,3);add(name);

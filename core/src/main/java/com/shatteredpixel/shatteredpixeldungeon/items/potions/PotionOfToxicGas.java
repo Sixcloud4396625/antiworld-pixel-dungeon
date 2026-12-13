@@ -46,7 +46,7 @@ public class PotionOfToxicGas extends Potion {
 			Sample.INSTANCE.play( Assets.Sounds.GAS );
 		}
 
-		GameScene.add( Blob.seed( cell, 1000, ToxicGas.class ) );
+		GameScene.add( Blob.seed( cell, Math.round(com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.duration(this,1000,true)), ToxicGas.class ) );
 	}
 	
 	@Override

@@ -45,6 +45,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndChallenges;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndDifficulty;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndHeroInfo;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
@@ -92,6 +93,7 @@ public class HeroSelectScene extends PixelScene {
 	private IconButton btnOptions;
 	private GameOptions optionsPane;
 	private IconButton btnExit;
+	private StyledButton difficultyButton;
 
 	private RectF insets;
 
@@ -357,6 +359,27 @@ public class HeroSelectScene extends PixelScene {
 		add( btnExit );
 		btnExit.visible = btnExit.active = !SPDSettings.intro();
 
+        // Always visible, independently of hero selection and splash-art fading.
+        difficultyButton = new StyledButton(Chrome.Type.GREY_BUTTON_TR, WndDifficulty.indicator(), 7) {
+            @Override protected void onClick() {
+                ShatteredPixelDungeon.scene().addToFront(new WndDifficulty());
+            }
+            @Override public void update() {
+                super.update();
+                String next = WndDifficulty.indicator();
+                if (!next.equals(text())) {
+                    text(next);
+                    layoutDifficultyButton();
+                }
+            }
+        };
+        difficultyButton.multiline = true;
+        difficultyButton.textColor(Window.TITLE_COLOR);
+        layoutDifficultyButton();
+        add(difficultyButton);
+        // The options popover may cover this area on a narrow portrait screen.
+        bringToFront(optionsPane);
+
 		PointerArea fadeResetter = new PointerArea(0, 0, Camera.main.width, Camera.main.height){
 			@Override
 			public boolean onSignal(PointerEvent event) {
@@ -396,6 +419,15 @@ public class HeroSelectScene extends PixelScene {
 		fadeIn();
 
 	}
+
+    private void layoutDifficultyButton() {
+        float right = Camera.main.width - insets.right - 4;
+        float available = right - insets.left - 4;
+        float width = Math.min(available, Math.max(88, difficultyButton.reqWidth() + 12));
+        float top = Math.max(insets.top + 4, btnExit.bottom() + 3);
+        difficultyButton.setRect(right - width, top, width, 22);
+        align(difficultyButton);
+    }
 
 	private void updateOptionsColor(){
 		if (!SPDSettings.customSeed().isEmpty()){

@@ -18,7 +18,7 @@ public class PotionOfImmobilization extends Potion {
         if (Dungeon.level.heroFOV[cell]) identify();
         for (Char ch : Actor.chars()) {
             if (ch.alignment == Char.Alignment.ENEMY && Dungeon.level.distance(cell, ch.pos) <= 2)
-                Buff.prolong(ch, Roots.class, 12f);
+                Buff.prolong(ch, Roots.class, com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.duration(this,12f,true));
         }
     }
 }

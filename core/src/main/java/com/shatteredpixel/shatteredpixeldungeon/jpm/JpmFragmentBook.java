@@ -28,6 +28,7 @@ public final class JpmFragmentBook {
     private static Map<String, Entry> load() {
         Builder b = new Builder();
         JpmAddressData.load(b);
+        JpmAddressDataV7.load(b);
         return Collections.unmodifiableMap(b.entries);
     }
 

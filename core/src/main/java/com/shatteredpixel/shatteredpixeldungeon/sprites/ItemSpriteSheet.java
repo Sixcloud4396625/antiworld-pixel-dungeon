@@ -30,7 +30,7 @@ public class ItemSpriteSheet {
     public static final int STASIS_CHEST=976, DESERT_ROOT=977, PROPHECY_TABLET=978, PROPHECY_NOTE=979, PAIN_HASH=980;
 
 	private static final int TX_WIDTH = 256;
-	private static final int TX_HEIGHT = 1024;
+	private static final int TX_HEIGHT = 2048;
 
 	private static final int WIDTH = TX_WIDTH / SIZE;
 
@@ -918,6 +918,19 @@ public class ItemSpriteSheet {
     static {for(int i:new int[]{SCROLL_ARDUINO,SCROLL_SLIVSHA}){assignItemRect(i,16,16);assignItemRect(i+16,16,16);}}
     static { for(int i : new int[]{POTION_SERBURMALINE, POTION_BLACK}) { assignItemRect(i,16,16); assignItemRect(i+16,16,16); } }
     static {assignItemRect(POTION_ACID,16,16);assignItemRect(POTION_ACID+16,16,16);}
+    public static final int PRISON_CARDINAL=966;
+    static {assignItemRect(PRISON_CARDINAL,16,16);}
+    public static final int VAMPIRE_GEAR_BASE=1024;
+    public static final int VAMPIRE_HAND_PROJECTILE=VAMPIRE_GEAR_BASE+12;
+    static {for(int i=0;i<13;i++)assignItemRect(VAMPIRE_GEAR_BASE+i,16,16);}
+    public static final int BETRAYER_REWARD_BASE=1088;
+    static {for(int i=0;i<12;i++)assignItemRect(BETRAYER_REWARD_BASE+i,16,16);}
+    public static final int MINER_REWARD_BASE=1072;
+    static {for(int i=0;i<13;i++)assignItemRect(MINER_REWARD_BASE+i,16,16);}
+    public static final int FUTHARK_BASE=1040;
+    static {for(int i=0;i<24;i++)assignItemRect(FUTHARK_BASE+i,16,16);}
+    public static final int V7_RING_BASE=981, V7_TAROT_BASE=960;
+    static {for(int i=0;i<6;i++){assignItemRect(V7_RING_BASE+i,16,16);assignItemRect(V7_TAROT_BASE+i,16,16);}}
     public static final int TAROT_BASE=992;
     static {for(int i=0;i<8;i++)assignItemRect(TAROT_BASE+i,16,16);for(int i=0;i<12;i++)assignItemRect(lastSurvivorTarot(i),16,16);}
     public static int lastSurvivorTarot(int i){return 1000+i+(i>=8?2:0);}

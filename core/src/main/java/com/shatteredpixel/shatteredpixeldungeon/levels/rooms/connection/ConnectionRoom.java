@@ -81,6 +81,6 @@ public abstract class ConnectionRoom extends Room {
 	public static ConnectionRoom createRoom(){
 		ConnectionRoom regional = com.shatteredpixel.shatteredpixeldungeon.levels.RegionGeneration.connection(Dungeon.branch);
         if (regional != null) return regional;
-		return Reflection.newInstance(rooms.get(Random.chances(chances[Dungeon.depth])));
+		return Reflection.newInstance(rooms.get(Random.chances(chances[com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.roomDepth(Dungeon.depth)])));
 	}
 }

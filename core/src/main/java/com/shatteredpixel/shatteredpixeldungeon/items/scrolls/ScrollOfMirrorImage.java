@@ -47,7 +47,7 @@ public class ScrollOfMirrorImage extends Scroll {
 	@Override
 	public void doRead() {
 		detach(curUser.belongings.backpack);
-		if ( spawnImages(curUser, NIMAGES) > 0){
+		if ( spawnImages(curUser, curUser.pos, NIMAGES, true) > 0){
 			GLog.i(Messages.get(this, "copies"));
 		} else {
 			GLog.i(Messages.get(this, "no_copies"));
@@ -65,6 +65,9 @@ public class ScrollOfMirrorImage extends Scroll {
 
 	//returns the number of images spawned
 	public static int spawnImages( Hero hero, int pos, int nImages ){
+        return spawnImages(hero,pos,nImages,false);
+    }
+    private static int spawnImages(Hero hero,int pos,int nImages,boolean scroll){
 		
 		ArrayList<Integer> respawnPoints = new ArrayList<>();
 		
@@ -79,8 +82,9 @@ public class ScrollOfMirrorImage extends Scroll {
 		while (nImages > 0 && respawnPoints.size() > 0) {
 			int index = Random.index( respawnPoints );
 			
-			MirrorImage mob = new MirrorImage();
-			mob.duplicate( hero );
+			com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob mob;
+            if(scroll&&com.shatteredpixel.shatteredpixeldungeon.content.PrisonRewards.mob(1)&&Random.Int(8)==0)mob=new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.PrisonRewardMobs.MadCopy();
+            else {MirrorImage mirror=new MirrorImage();mirror.duplicate(hero);mob=mirror;}
 			GameScene.add( mob );
 			ScrollOfTeleportation.appear( mob, respawnPoints.get( index ) );
 			

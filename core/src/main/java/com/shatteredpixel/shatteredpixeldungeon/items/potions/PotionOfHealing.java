@@ -56,6 +56,7 @@ public class PotionOfHealing extends Potion {
 	}
 
 	public static void heal( Char ch ){
+        if(ch instanceof Hero)com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.cleanse((Hero)ch);
 		if (ch == Dungeon.hero && Dungeon.isChallenged(Challenges.NO_HEALING)){
 			pharmacophobiaProc(Dungeon.hero);
 		} else {

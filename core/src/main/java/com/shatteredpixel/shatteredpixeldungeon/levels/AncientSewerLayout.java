@@ -16,15 +16,20 @@ public final class AncientSewerLayout {
             else put(xx,yy,FLOOR);
         }
     }
-    public static AncientSewerLayout make(long seed,boolean arena){
+    public static AncientSewerLayout make(long seed,boolean arena){return make(seed,arena,false);}
+    public static AncientSewerLayout make(long seed,boolean arena,boolean expanded){
         Random r=new Random(seed);
         if(arena){
-            AncientSewerLayout l=new AncientSewerLayout(35,35,17+3*35,17+31*35,17+18*35);
+            int side=expanded?70:35, cx=side/2;
+            AncientSewerLayout l=new AncientSewerLayout(side,side,cx+3*side,cx+(side-4)*side,cx+(side/2+1)*side);
+            if(expanded){l.rect(cx-2,2,5,7,FLOOR);l.rect(4,8,side-8,side-15,FLOOR);l.rect(cx-2,side-8,5,6,FLOOR);
+                for(int y=11;y<side-12;y+=12)for(int x=8;x<side-12;x+=16)if(Math.abs(x-cx)>7)l.pool(x,y,4,5,r,r.nextBoolean());
+                l.rect(cx-2,8,5,side-12,WALKWAY);return l;}
             l.rect(15,2,5,7,FLOOR);l.rect(4,8,27,20,FLOOR);l.rect(15,27,5,6,FLOOR);
             l.pool(8,11,4,5,r,true);l.pool(23,11,4,5,r,false);l.pool(8,20,4,5,r,false);l.pool(23,20,4,5,r,true);
             l.rect(15,8,5,20,WALKWAY);return l;
         }
-        RoomGraphAPI g=RoomGraphAPI.make(seed,0);
+        RoomGraphAPI g=RoomGraphAPI.make(seed,0,expanded);
         AncientSewerLayout l=new AncientSewerLayout(g.w,g.h,g.entry,g.exit,-1);
         int[] types={WALL,FLOOR,WALKWAY,FLOOR,STILL_WATER,WILD_WATER,FLOOR,STILL_SLUDGE,WILD_SLUDGE,FLOOR};
         for(int i=0;i<l.cells.length;i++)l.cells[i]=types[g.cells[i]];

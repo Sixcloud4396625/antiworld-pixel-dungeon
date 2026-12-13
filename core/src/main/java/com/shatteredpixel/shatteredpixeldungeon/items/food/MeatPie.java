@@ -57,7 +57,8 @@ public class MeatPie extends Food {
 			boolean meat = false;
 			
 			for (Item ingredient : ingredients){
-				if (ingredient.quantity() > 0) {
+				if (com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(ingredient))return false;
+                if (ingredient.quantity() > 0) {
 					if (ingredient instanceof Pasty || ingredient instanceof PhantomMeat) {
 						pasty = true;
 					} else if (ingredient.getClass() == Food.class) {

@@ -407,11 +407,13 @@ public abstract class Actor implements Bundlable {
 	}
 	
 	public static synchronized Char findChar( int pos ) {
-		for (Char ch : chars){
-			if (ch.pos == pos)
-				return ch;
-		}
-        if(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level!=null)for(Char ch:chars)if(ch instanceof MultiCellBody&&ch.isAlive()&&((MultiCellBody)ch).occupies(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level,pos))return ch;
+        return findCharExcept(pos,null);
+    }
+
+    /** Collision lookup: an actor must not block its own movement. */
+    public static synchronized Char findCharExcept(int pos,Char ignore){
+        for(Char ch:chars)if(ch!=ignore&&ch.pos==pos)return ch;
+        if(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level!=null)for(Char ch:chars)if(ch!=ignore&&ch instanceof MultiCellBody&&ch.isAlive()&&((MultiCellBody)ch).occupies(com.shatteredpixel.shatteredpixeldungeon.Dungeon.level,pos))return ch;
 		return null;
 	}
 

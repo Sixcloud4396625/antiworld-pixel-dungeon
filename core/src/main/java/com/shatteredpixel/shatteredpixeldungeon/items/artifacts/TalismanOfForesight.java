@@ -236,8 +236,8 @@ public class TalismanOfForesight extends Artifact {
 				exp += 10*discoveredHeaps;
 				exp += 20*discoveredEnemies;
 				exp += 100*discoveredDoors;
-				if (exp >= 50 + 50*level() && level() < levelCap) {
-					exp -= 50 + 50*level();
+				if (exp >= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(50, 50, level()) && canGainLevel()) {
+					exp -= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(50, 50, level());
 					upgrade();
 					Catalog.countUse(TalismanOfForesight.class);
 					GLog.p( Messages.get(TalismanOfForesight.class, "levelup") );

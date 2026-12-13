@@ -112,7 +112,7 @@ public enum Rankings {
 
 		rec.cause = cause instanceof Class ? (Class)cause : cause.getClass();
 		rec.win		= win;
-		rec.forkEnding = win ? RouteGame.ending() : null;
+		rec.forkEnding = cause instanceof com.shatteredpixel.shatteredpixeldungeon.items.tarot.TarotCard.ReversedDevil ? "devil_deal" : win ? RouteGame.ending() : null;
 		rec.heroClass	= Dungeon.hero.heroClass;
 		rec.armorTier	= Dungeon.hero.tier();
 		rec.herolevel	= Dungeon.hero.lvl;
@@ -169,7 +169,7 @@ public enum Rankings {
 
 		if (rec.customSeed.isEmpty()) {
 			totalNumber++;
-			if (win) {
+			if (win && !"devil_deal".equals(rec.forkEnding)) {
 				wonNumber++;
 			}
 		}
@@ -257,7 +257,9 @@ public enum Rankings {
 
 		Statistics.totalScore *= Statistics.winMultiplier * Statistics.chalMultiplier;
 
-		return Statistics.totalScore;
+		Statistics.totalScore = com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyProfile.score(com.shatteredpixel.shatteredpixeldungeon.meta.MetaGame.runDifficulty(), Statistics.totalScore);
+        if(!com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.baby())Statistics.totalScore=com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.score(Statistics.totalScore);
+        return Statistics.totalScore;
 	}
 
 	public static final String HERO         = "hero";
@@ -335,6 +337,7 @@ public enum Rankings {
 		
 		//save challenges
 		rec.gameData.put( CHALLENGES, Dungeon.challenges );
+        com.shatteredpixel.shatteredpixeldungeon.meta.MetaGame.storeRun(rec.gameData);
 
 		rec.gameData.put( GAME_VERSION, Dungeon.initialVersion );
 
@@ -358,6 +361,7 @@ public enum Rankings {
 		Toolbar.swappedQuickslots = false;
 
 		if (data == null) return;
+        com.shatteredpixel.shatteredpixeldungeon.meta.MetaGame.restoreRun(data);
 
 		Bundle handler = data.getBundle(HANDLERS);
 		Scroll.restore(handler);
@@ -455,7 +459,7 @@ public enum Rankings {
 			wonNumber = bundle.getInt( WON );
 			if (wonNumber == 0) {
 				for (Record rec : records) {
-					if (rec.win) {
+					if (rec.win && !"devil_deal".equals(rec.forkEnding)) {
 						wonNumber++;
 					}
 				}
@@ -530,7 +534,9 @@ public enum Rankings {
 		public String version;
 
 		public String desc(){
+            if(gameData!=null&&"BABY".equals(gameData.getString("fork_difficulty")))return Messages.get(this,"shameful");
 			if (win){
+                if("devil_deal".equals(forkEnding))return Messages.get(this,"devil_deal");
                 if("barber".equals(forkEnding))return Messages.get(this,"barber_won");
                 if("paradise_strength".equals(forkEnding)||"paradise_agility".equals(forkEnding)||"paradise_peace".equals(forkEnding))return Messages.get(this,forkEnding);
 				if (ascending){

@@ -193,6 +193,7 @@ public class TrinketCatalyst extends Item {
                 // Native pool contains 17 distinct types. Preserve any previously rolled options.
                 java.util.HashSet<Class<?>> used=new java.util.HashSet<>();cata.rolledTrinkets.removeIf(t->!used.add(t.getClass()));
                 ArrayList<Class<?>> pool=new ArrayList<>(java.util.Arrays.asList(Generator.Category.TRINKET.classes));
+                for(Class<?> c:com.shatteredpixel.shatteredpixeldungeon.content.MinerRewards.TRINKETS)if(com.shatteredpixel.shatteredpixeldungeon.content.MinerRewards.available(c))pool.add(c);
                 for(Trinket t:cata.rolledTrinkets)pool.remove(t.getClass());
                 com.watabou.utils.Random.shuffle(pool);
                 for(Class<?> c:pool){if(cata.rolledTrinkets.size()>=16)break;Trinket next=(Trinket)com.watabou.utils.Reflection.newInstance(c);if(next!=null)cata.rolledTrinkets.add(next);}

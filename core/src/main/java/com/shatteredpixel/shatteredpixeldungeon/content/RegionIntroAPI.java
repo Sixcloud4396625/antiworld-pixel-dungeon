@@ -55,6 +55,7 @@ public final class RegionIntroAPI {
         return null;
     }
     public static boolean nativeDocuments(Level level) { return region(level) == null; }
+    public static java.util.Set<String> ids(){return new java.util.LinkedHashSet<>(regions.values());}
     public static String text(String id) { return Messages.get("scenes.regionintroapi." + id); }
 
     /** Claim once per run. Existing route-event serialization persists the claim on arrival. */

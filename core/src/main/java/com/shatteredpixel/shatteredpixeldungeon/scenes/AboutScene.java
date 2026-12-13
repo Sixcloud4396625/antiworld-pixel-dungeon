@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
@@ -64,6 +65,19 @@ public class AboutScene extends PixelScene {
 		Component content = list.content();
 		content.clear();
 
+        // APD information comes first; upstream attribution remains below.
+        RenderedTextBlock apd = PixelScene.renderTextBlock(Messages.get(TitleScene.class, "apd_name"), 9);
+        apd.maxWidth((int)fullWidth-8);
+        apd.hardlight(Window.TITLE_COLOR);
+        apd.setPos((w-apd.width())/2f, insets.top+6);
+        content.add(apd);
+        RenderedTextBlock intro = PixelScene.renderTextBlock(Messages.get(TitleScene.class, "apd_description"), 6);
+        intro.maxWidth((int)fullWidth-8);
+        intro.setPos((w-intro.width())/2f, apd.bottom()+4);
+        content.add(intro);
+        float creditsTop = intro.bottom()+12;
+        addLine(creditsTop-5, content);
+
 		//*** Shattered Pixel Dungeon Credits ***
 
 		CreditsBlock shpx = new CreditsBlock(true, Window.SHPX_COLOR,
@@ -73,9 +87,9 @@ public class AboutScene extends PixelScene {
 				"ShatteredPixel.com",
 				"https://ShatteredPixel.com");
 		if (landscape()){
-			shpx.setRect((w - fullWidth)/2f - 6, insets.top + 26, 120, 0);
+			shpx.setRect((w - fullWidth)/2f - 6, creditsTop + 20, 120, 0);
 		} else {
-			shpx.setRect((w - fullWidth)/2f, insets.top + 6, 120, 0);
+			shpx.setRect((w - fullWidth)/2f, creditsTop, 120, 0);
 		}
 		content.add(shpx);
 
@@ -87,7 +101,7 @@ public class AboutScene extends PixelScene {
 				"https://www.alekskomitov.com/");
 		aleks.setSize(colWidth/2f, 0);
 		if (landscape()){
-			aleks.setPos(shpx.right(), insets.top+6);
+			aleks.setPos(shpx.right(), creditsTop);
 		} else {
 			aleks.setPos(w/2f - colWidth/2f, shpx.bottom()+6);
 		}
@@ -254,12 +268,7 @@ public class AboutScene extends PixelScene {
 		freesound.setRect(transifex.left()-10, transifex.bottom() + 8, colWidth+20, 0);
 		content.add(freesound);
 
-		RenderedTextBlock forkCredits = PixelScene.renderTextBlock(
-                "Antiworld Pixel Dungeon\nModified fork of Shattered Pixel Dungeon", 6);
-        forkCredits.maxWidth((int)fullWidth-8);
-        forkCredits.setPos((w-forkCredits.width())/2f, freesound.bottom()+8);
-        content.add(forkCredits);
-        content.setSize( fullWidth, forkCredits.bottom()+10 + insets.bottom );
+        content.setSize(fullWidth, freesound.bottom()+10+insets.bottom);
 
 		list.setRect( 0, 0, w, h );
 		list.scrollTo(0, 0);

@@ -31,6 +31,7 @@ public final class ContentBootstrap {
         com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedHeroAPI.register();
         com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulationIII.register();
         com.shatteredpixel.shatteredpixeldungeon.journal.ForkJournal.register();
+        com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.registerLab();
         registered = true;
     }
 }

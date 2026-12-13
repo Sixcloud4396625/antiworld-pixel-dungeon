@@ -11,3 +11,16 @@ dependencies {
 // Release is the default; developer implementation never enters its source set.
 def apdDev = providers.gradleProperty('apdDev').map { it.toBoolean() }.orElse(false)
 sourceSets.main.java.srcDir(apdDev.get() ? 'src/dev/java' : 'src/release/java')
+
+// The retired language laboratory must never be present in a playable distribution.
+// An overlay patch cannot remove stale files, so fail early rather than ship a translator.
+tasks.register('verifyNoLegacyLanguageLab') {
+    doLast {
+        def retired = ['src/main/assets/apd/language',
+            'src/main/java/com/shatteredpixel/shatteredpixeldungeon/content/AncientLexicon.java',
+            'src/main/java/com/shatteredpixel/shatteredpixeldungeon/content/AncientLanguageLibrary.java',
+            'src/main/java/com/shatteredpixel/shatteredpixeldungeon/windows/WndLanguageLab.java']
+        if (retired.any { file(it).exists() }) throw new GradleException('Legacy language lab files remain. Run REMOVE_LEGACY_LANGUAGE_LAB.ps1 from project root.')
+    }
+}
+tasks.named('compileJava') { dependsOn tasks.named('verifyNoLegacyLanguageLab') }

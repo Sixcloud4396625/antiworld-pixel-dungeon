@@ -73,6 +73,7 @@ public class WndBag extends WndTabbed {
 
 	private int nCols;
 	private int nRows;
+    private int bagPage,bagPages=1;
 
 	private int slotWidth;
 	private int slotHeight;
@@ -87,9 +88,11 @@ public class WndBag extends WndTabbed {
 		this(bag, null);
 	}
 
-	public WndBag( Bag bag, ItemSelector selector ) {
-		
-		super();
+	public WndBag( Bag bag, ItemSelector selector ) {this(bag,selector,0);}
+
+    private WndBag(Bag bag,ItemSelector selector,int page){
+        super();
+        bagPage=Math.max(0,page);
 		
 		if( INSTANCE != null ){
 			INSTANCE.hide();
@@ -110,7 +113,7 @@ public class WndBag extends WndTabbed {
 		int windowHeight = TITLE_HEIGHT + slotHeight * nRows + SLOT_MARGIN * (nRows - 1);
 
 		if (PixelScene.landscape()){
-			while (slotHeight >= 24 && (windowHeight + 20 + chrome.marginTop()) > PixelScene.uiCamera.height){
+			while (slotHeight >= 24 && (windowHeight + 20 + chrome.marginTop() + (bag==Dungeon.hero.belongings.backpack&&(bag.capacity()>20||bag.items.size()>20)?19:0)) > PixelScene.uiCamera.height){
 				slotHeight--;
 				windowHeight -= nRows;
 			}
@@ -123,9 +126,22 @@ public class WndBag extends WndTabbed {
 
 		placeTitle( bag, windowWidth );
 		
-		placeItems( bag );
-
-		resize( windowWidth, windowHeight );
+        placeItems(bag);
+        if(bagPages>1){
+            int y=windowHeight+2;
+            com.shatteredpixel.shatteredpixeldungeon.ui.RedButton prev=new com.shatteredpixel.shatteredpixeldungeon.ui.RedButton("<"){
+                @Override protected void onClick(){openPage(bag,bagPage-1);}
+            };
+            com.shatteredpixel.shatteredpixeldungeon.ui.RedButton next=new com.shatteredpixel.shatteredpixeldungeon.ui.RedButton(">"){
+                @Override protected void onClick(){openPage(bag,bagPage+1);}
+            };
+            prev.setRect(0,y,30,15);prev.enable(bagPage>0);add(prev);
+            next.setRect(windowWidth-30,y,30,15);next.enable(bagPage+1<bagPages);add(next);
+            RenderedTextBlock pageLabel=PixelScene.renderTextBlock((bagPage+1)+" / "+bagPages,8);
+            pageLabel.setPos((windowWidth-pageLabel.width())/2f,y+3);add(pageLabel);
+            windowHeight+=19;
+        }
+        resize(windowWidth,windowHeight);
 
 		int i = 1;
 		for (Bag b : Dungeon.hero.belongings.getBags()) {
@@ -141,6 +157,12 @@ public class WndBag extends WndTabbed {
 
 		layoutTabs();
 	}
+
+    private void openPage(Bag bag,int page){
+        if(page<0||page>=bagPages)return;
+        Window w=new WndBag(bag,selector,page);
+        if(Game.scene() instanceof GameScene)GameScene.show(w);else Game.scene().addToFront(w);
+    }
 
 	public ItemSelector getSelector() {
 		return selector;
@@ -266,6 +288,20 @@ public class WndBag extends WndTabbed {
 			equipped++;
 		}
 
+        // Keep the original grid for normal bags; paginate large or overfilled backpacks.
+        if(container==stuff.backpack){
+            java.util.ArrayList<Item> visibleItems=new java.util.ArrayList<>();int bags=0;
+            for(Item item:container.items)if(item instanceof Bag)bags++;else visibleItems.add(item);
+            int pageSize=Math.max(1,nCols*nRows-count);
+            int slots=Math.max(visibleItems.size(),container.capacity()-bags);
+            if(slots>pageSize){
+                bagPages=(int)Math.min(Integer.MAX_VALUE,((long)slots+pageSize-1)/pageSize);
+                bagPage=Math.min(bagPage,bagPages-1);
+                long start=(long)bagPage*pageSize;
+                for(int i=0;i<pageSize&&start+i<slots;i++)placeItem(start+i<visibleItems.size()?visibleItems.get((int)(start+i)):null);
+                return;
+            }
+        }
 		// Items in the bag, except other containers (they have tags at the bottom)
 		for (Item item : container.items.toArray(new Item[0])) {
 			if (!(item instanceof Bag)) {
@@ -438,7 +474,7 @@ public class WndBag extends WndTabbed {
 		@Override
 		public GameAction keyAction() {
 			switch (index){
-				case 1: default:
+				case 1:
 					return SPDAction.BAG_1;
 				case 2:
 					return SPDAction.BAG_2;
@@ -448,6 +484,7 @@ public class WndBag extends WndTabbed {
 					return SPDAction.BAG_4;
 				case 5:
 					return SPDAction.BAG_5;
+                default: return null;
 			}
 		}
 

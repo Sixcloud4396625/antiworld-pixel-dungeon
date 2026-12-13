@@ -41,6 +41,7 @@ public class WalkingCastleBoss extends AncientExpansionMobs.LargeBoss {
     }
     @Override protected boolean act(){if(!started&&range()<=11)start();if(!ready()){spend(TICK);return true;}Level l=Dungeon.level;tick++;
         if(bomb>=0){if(--warning<=0){impact();if(defeated)return true;}else GameScene.targetedCell(bomb,0xFFAA44,warning);}
+        com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.turrets(this);
         if(bomb<0&&tick%10==1&&l.getTransition(Dungeon.hero.pos)==null){bomb=Dungeon.hero.pos;warning=ModularWeaponAPI.WARNING;GameScene.targetedCell(bomb,0xFFAA44,warning);Dungeon.hero.interrupt();}
         if(tick%3==0)rotation=(rotation+5)%ModularWeaponAPI.COUNT;
         if(tick%2==0)advance();

@@ -62,6 +62,13 @@ public class Poison extends Buff implements Hero.Doom, Buff.DOTbuff {
 		if (target != null) target.needsIncomingDOTUpdate = true;
 	}
 
+    /** Explicit spell duration, without the Beggar's normal negative-duration modifier.
+     * Do not shorten poison already present on the target. */
+    public void setExactDuration(float duration){
+        left=Math.max(left,duration);
+        if(target!=null)target.needsIncomingDOTUpdate=true;
+    }
+
 	public void extend( float duration ) {
 		this.left += duration * com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.duration(this);
 		if (target != null) target.needsIncomingDOTUpdate = true;

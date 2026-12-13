@@ -102,7 +102,8 @@ public class WndUpgrade extends Window {
 		// *** Computing current and next level to display ***
 
 		int levelFrom = toUpgrade.isIdentified() ? toUpgrade.level() : 0;
-		int levelTo = levelFrom + 1;
+		int scrollIncrease=toUpgrade instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.VampireWeapons.BattleStone && toUpgrade.isIdentified() && com.shatteredpixel.shatteredpixeldungeon.content.VampireGearRules.extraScrollLevel(toUpgrade.trueLevel())?2:1;
+        int levelTo = levelFrom + scrollIncrease;
 
 		if (toUpgrade instanceof Wand && ((Wand) toUpgrade).resinBonus > 0){
 			levelTo--;
@@ -113,7 +114,7 @@ public class WndUpgrade extends Window {
 				|| (toUpgrade instanceof Wand && ((Wand) toUpgrade).curseInfusionBonus);
 
 		if (curseInfused){
-			if (toUpgrade.trueLevel()/6 < (toUpgrade.trueLevel()+1)/6){
+			if (toUpgrade.trueLevel()/6 < (toUpgrade.trueLevel()+scrollIncrease)/6){
 				//new level bracket for curse infusion bonus
 				levelTo++;
 			}
@@ -197,7 +198,13 @@ public class WndUpgrade extends Window {
 		// *** Various lines for stats, highlighting differences between current level and +1 ***
 
 		//physical damage
-		if (toUpgrade instanceof Weapon){
+        if (toUpgrade instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.VampireWeapons.BattleStone){
+            com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.VampireWeapons.BattleStone stone=(com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.VampireWeapons.BattleStone)toUpgrade;
+            int actual=stone.isIdentified()?stone.trueLevel():0;
+            bottom=fillFields(Messages.get(this,"damage"),
+                    stone.augment.damageFactor(stone.previewMin(levelFrom,actual))+"-"+stone.augment.damageFactor(stone.previewMax(levelFrom,actual)),
+                    stone.augment.damageFactor(stone.previewMin(levelTo,actual+scrollIncrease))+"-"+stone.augment.damageFactor(stone.previewMax(levelTo,actual+scrollIncrease)),bottom);
+        } else if (toUpgrade instanceof Weapon){
 			Weapon.Augment aug = ((Weapon) toUpgrade).augment;
 			bottom = fillFields(Messages.get(this, "damage"),
 					aug.damageFactor(((Weapon) toUpgrade).min(levelFrom)) + "-" + aug.damageFactor(((Weapon) toUpgrade).max(levelFrom)),

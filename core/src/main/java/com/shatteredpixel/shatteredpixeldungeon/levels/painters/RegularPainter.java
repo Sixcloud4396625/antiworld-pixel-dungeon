@@ -83,7 +83,12 @@ public abstract class RegularPainter extends Painter {
 	@Override
 	public boolean paint(Level level, ArrayList<Room> rooms) {
 		
-		//painter can be used without rooms
+		int originalW=0,originalH=0;
+        boolean expand=rooms!=null && (level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel || level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RagnarokExtraLevel)
+                && !(level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel)
+                && !(level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel)
+                && com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active() && !Dungeon.bossLevel();
+        //painter can be used without rooms
 		if (rooms != null) {
 			
 			int padding = padding(level);
@@ -110,7 +115,8 @@ public abstract class RegularPainter extends Painter {
 			bottomMost += padding;
 			
 			//add 1 to account for 0 values
-			level.setSize(rightMost + 1, bottomMost + 1);
+			originalW=rightMost+1; originalH=bottomMost+1;
+            level.setSize(expand?originalW*2:originalW, expand?originalH*2:originalH);
 		} else {
 			//check if the level's size was already initialized by something else
 			if (level.length() == 0) return false;
@@ -151,7 +157,7 @@ public abstract class RegularPainter extends Painter {
 			decorate( level, rooms );
 
 		Random.popGenerator();
-		
+        if(expand && !RagnarokMapExpansion.append(level,rooms,originalW,originalH))return false;
 		return true;
 	}
 	
@@ -187,7 +193,7 @@ public abstract class RegularPainter extends Painter {
 		float hiddenDoorChance = 0;
 		if (Dungeon.depth > 1){
 			//chance for a hidden door scales from 2/20 on floor 2 to 20/20 on floor 20
-			hiddenDoorChance = Math.min(1f, Dungeon.depth / 20f);
+			hiddenDoorChance = Math.min(1f, com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.roomDepth(Dungeon.depth) / 20f);
 		}
 		if (l.feeling == Level.Feeling.SECRETS){
 			//pull the value of extra secret doors toward 50% on secrets level feel
@@ -274,6 +280,11 @@ public abstract class RegularPainter extends Painter {
 					}
 				}
 
+                // Reward room entrances are intentionally not randomized into hidden/locked doors.
+                if (r instanceof com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.RewardRoom)
+                    d.type=((com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.RewardRoom)r).rewardDoorType();
+                else if (n instanceof com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.RewardRoom)
+                    d.type=((com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.RewardRoom)n).rewardDoorType();
 				switch (d.type) {
 					case EMPTY:
 						l.map[door] = Terrain.EMPTY;

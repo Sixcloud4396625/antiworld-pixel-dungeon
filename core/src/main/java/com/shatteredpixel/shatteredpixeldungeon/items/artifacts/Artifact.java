@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI;
+import com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -64,7 +66,10 @@ public class Artifact extends KindofMisc {
 	protected int cooldown = 0;
 
     /** Virtual upgrade never changes the serialized item level or upgrade cap. */
-    public int effectiveLevel(){return level()+com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.virtualLevel(this)+com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.levelBonus(this);}
+    public int effectiveLevel(){
+        long value = (long)level()+com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.virtualLevel(this)+com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.levelBonus(this);
+        return (int)Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));
+    }
     protected void gainNativeCharge(){charge++;ArtifactAPI.crossCharge(this);}
     public boolean apdFullyCharged(){return chargeCap>0&&charge>=chargeCap;}
     public boolean curseDisablesEffect(){return cursed && !com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.isHeretic(Dungeon.hero);}
@@ -144,17 +149,47 @@ public class Artifact extends KindofMisc {
 
 	@Override
 	public boolean isUpgradable() {
-		return false;
-	}
+        return DifficultyAPI.ragnarok() && levelCap > 0 && canGainLevel();
+    }
+
+    /** Keep the original cap for display/appearance tiers, not as a Ragnarok progression limit. */
+    public final boolean canGainLevel() {
+        return RagnarokUpgradeRules.canAdvance(level(), levelCap, DifficultyAPI.ragnarok());
+    }
+
+    protected final int remainingLevels() {
+        return RagnarokUpgradeRules.remaining(level(), levelCap, DifficultyAPI.ragnarok());
+    }
+
+    /** Rebuild level-dependent state after direct level assignment (Inguz, restore, transmutation). */
+    protected void refreshRagnarokLevel() {}
+
+    @Override
+    public Item level(int value) {
+        super.level(value);
+        if (DifficultyAPI.ragnarok()) {
+            refreshRagnarokLevel();
+            if (chargeCap > 0) charge = Math.min(charge, chargeCap);
+        }
+        return this;
+    }
+
+    @Override
+    public Item upgrade() {
+        if (trueLevel() == Integer.MAX_VALUE) return this;
+        super.upgrade();
+        if (DifficultyAPI.ragnarok()) refreshRagnarokLevel();
+        return this;
+    }
 
 	@Override
 	public int visiblyUpgraded() {
-		return levelKnown ? Math.round((level()*10)/(float)levelCap): 0;
+		return levelKnown && levelCap > 0 ? (DifficultyAPI.ragnarok() ? level() : Math.round(level()*10f/levelCap)) : 0;
 	}
 
 	@Override
 	public int buffedVisiblyUpgraded() {
-		return levelKnown && levelCap>0 ? Math.round(effectiveLevel()*10f/levelCap) : 0;
+		return levelKnown && levelCap>0 ? (DifficultyAPI.ragnarok() ? effectiveLevel() : Math.round(effectiveLevel()*10f/levelCap)) : 0;
 	}
 
 	@Override
@@ -165,11 +200,12 @@ public class Artifact extends KindofMisc {
 
 	//transfers upgrades from another artifact, transfer level will equal the displayed level
 	public void transferUpgrade(int transferLvl) {
-		upgrade(Math.round((transferLvl*levelCap)/10f));
+		if (DifficultyAPI.ragnarok()) level(RagnarokUpgradeRules.nonNegative((long)level() + transferLvl));
+        else upgrade(Math.round((transferLvl*levelCap)/10f));
 	}
 
 	public void resetForTrinity(int visibleLevel){
-		level(Math.round((visibleLevel*levelCap)/10f));
+		level(DifficultyAPI.ragnarok() ? visibleLevel : Math.round((visibleLevel*levelCap)/10f));
 		exp = Integer.MIN_VALUE; //ensures no levelling
 		charge = chargeCap;
 		cooldown = 0;
@@ -247,7 +283,7 @@ public class Artifact extends KindofMisc {
 		//always +0
 		
 		//30% chance to be cursed
-		if (Random.Float() < 0.3f) {
+		if (Random.Float() < 0.3f * com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEpoch.factor(com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero)) {
 			setCursed(true);
 		}
 		return this;
@@ -257,7 +293,7 @@ public class Artifact extends KindofMisc {
 	public int value() {
 		int price = 100;
 		if (level() > 0)
-			price += 20*visiblyUpgraded();
+			price = RagnarokUpgradeRules.nonNegative(100L + 20L*visiblyUpgraded());
 		if (cursed && cursedKnown) {
 			price /= 2;
 		}

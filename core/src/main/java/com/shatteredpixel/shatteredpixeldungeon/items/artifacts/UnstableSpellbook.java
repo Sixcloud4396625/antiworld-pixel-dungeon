@@ -87,7 +87,13 @@ public class UnstableSpellbook extends Artifact {
 		setupScrolls();
 	}
 
-	private void setupScrolls(){
+	private boolean extraInfusion(Item item) {
+        if (!com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() || level() < levelCap || !(item instanceof Scroll) || item instanceof ScrollOfTransmutation || !item.isIdentified()) return false;
+        for (Class<?> type : Generator.Category.SCROLL.classes) if (type == item.getClass()) return true;
+        return false;
+    }
+
+    private void setupScrolls(){
 		scrolls.clear();
 
 		Class<?>[] scrollClasses = Generator.Category.SCROLL.classes;
@@ -109,7 +115,7 @@ public class UnstableSpellbook extends Artifact {
 		if (isEquipped( hero ) && charge > 0 && !curseDisablesEffect() && hero.buff(MagicImmune.class) == null) {
 			actions.add(AC_READ);
 		}
-		if (isEquipped( hero ) && level() < levelCap && !curseDisablesEffect() && hero.buff(MagicImmune.class) == null) {
+		if (isEquipped( hero ) && canGainLevel() && !curseDisablesEffect() && hero.buff(MagicImmune.class) == null) {
 			actions.add(AC_ADD);
 		}
 		return actions;
@@ -305,7 +311,7 @@ public class UnstableSpellbook extends Artifact {
 				desc += "\n\n" + Messages.get(this, "desc_cursed");
 			}
 			
-			if (level() < levelCap && scrolls.size() > 0) {
+			if (canGainLevel() && scrolls.size() > 0) {
 				desc += "\n\n" + Messages.get(this, "desc_index");
 				desc += "\n" + "_" + Messages.get(scrolls.get(0), "name") + "_";
 				if (scrolls.size() > 1)
@@ -347,7 +353,7 @@ public class UnstableSpellbook extends Artifact {
 					&& target.buff(MagicImmune.class) == null
 					&& Regeneration.regenOn()) {
 				//120 turns to charge at full, 80 turns to charge at 0/8
-				float chargeGain = 1 / (120f - (chargeCap - charge)*5f);
+				float chargeGain = 1 / com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.delay(120f - (chargeCap - charge)*5f);
 				chargeGain *= rechargeSpeedMultiplier(target);
 				partialCharge += chargeGain;
 
@@ -383,13 +389,20 @@ public class UnstableSpellbook extends Artifact {
 
 		@Override
 		public boolean itemSelectable(Item item) {
-			return item instanceof Scroll && item.isIdentified() && scrolls.contains(item.getClass());
+			return canGainLevel() && item instanceof Scroll && item.isIdentified() && (scrolls.contains(item.getClass()) || extraInfusion(item));
 		}
 
 		@Override
 		public void onSelect(Item item) {
 			if (item != null && item instanceof Scroll && item.isIdentified()){
 				Hero hero = Dungeon.hero;
+				if (extraInfusion(item) && canGainLevel()) {
+                    hero.sprite.operate(hero.pos); hero.busy(); hero.spend(2f);
+                    Sample.INSTANCE.play(Assets.Sounds.BURNING);
+                    item.detach(hero.belongings.backpack); upgrade();
+                    Catalog.countUse(UnstableSpellbook.class);
+                    GLog.i(Messages.get(UnstableSpellbook.class, "infuse_scroll")); return;
+                }
 				for (int i = 0; ( i <= 1 && i < scrolls.size() ); i++){
 					if (scrolls.get(i).equals(item.getClass())){
 						hero.sprite.operate( hero.pos );
@@ -413,4 +426,10 @@ public class UnstableSpellbook extends Artifact {
 			}
 		}
 	};
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative((long)(level()*0.6f)+2);
+        if (level() < levelCap && scrolls.isEmpty()) setupScrolls();
+        while (scrolls.size() > Math.max(0,levelCap-level())) scrolls.remove(0);
+    }
 }

@@ -37,6 +37,7 @@ public final class JpmGameAPI {
     private final Map<String,Destination> destinations=new HashMap<>();
     private Destination pending;
     private int effects;
+    private static boolean extended(){return com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.extendedNumbers();}
     private static final class Destination {
         final int depth,branch;final String variant;
         Destination(int d,int b,String v){depth=d;branch=b;variant=v;}
@@ -87,10 +88,11 @@ public final class JpmGameAPI {
         InterlevelScene.returnDepth=d.depth;InterlevelScene.returnBranch=d.branch;InterlevelScene.returnPos=-1;InterlevelScene.mode=InterlevelScene.Mode.RETURN;
         ShatteredPixelDungeon.switchScene(InterlevelScene.class);return true;
     }
-    private Object give(List<Object> a){arity(a,1,3);Class<? extends Item> type=lookup(items,a.get(0));int qty=a.size()>1?integer(a.get(1),1,99):1;int lvl=a.size()>2?integer(a.get(2),0,10):0;effect(qty);
+    private Object give(List<Object> a){arity(a,1,3);Class<? extends Item> type=lookup(items,a.get(0));int qty=a.size()>1?integer(a.get(1),1,extended()?Integer.MAX_VALUE:99):1;int lvl=a.size()>2?integer(a.get(2),0,extended()?Integer.MAX_VALUE:10):0;effect(extended()?1:qty);
         Item item=Reflection.newInstance(type);if(item==null)throw new IllegalArgumentException("Cannot create item");
         int count=item.stackable?1:qty;for(int i=0;i<count;i++){Item v=i==0?item:Reflection.newInstance(type);if(v==null)throw new IllegalArgumentException("Cannot create item");
-            if(v instanceof Artifact){Artifact art=(Artifact)v;art.transferUpgrade(Math.max(0,lvl-art.visiblyUpgraded()));}
+            if(extended()&&(v.isUpgradable()||v instanceof Artifact||v instanceof Trinket)){v.level(lvl);}
+            else if(v instanceof Artifact){Artifact art=(Artifact)v;art.transferUpgrade(Math.max(0,lvl-art.visiblyUpgraded()));}
             else if(v.isUpgradable()||v instanceof Trinket){int max=v instanceof Trinket?3:10;v.upgrade(Math.max(0,Math.min(max,lvl)-v.level()));}
             v.quantity(v.stackable?qty:1);v.identify(false);if(!v.collect())level.drop(v,owner.pos);
         }GameScene.updateItemDisplays=true;QuickSlotButton.refresh();return (long)qty;
@@ -116,11 +118,11 @@ public final class JpmGameAPI {
         r.registerMethod("core.world.hero.position",a->{arity(a,0,0);require();return (long)owner.pos;});
         r.registerMethod("core.world.hero.health.get",a->{arity(a,0,0);require();return (long)owner.HP;});
         r.registerMethod("core.world.hero.health.set",a->{arity(a,1,1);int hp=integer(a.get(0),1,owner.HT);effect(1);owner.HP=hp;return (long)hp;});
-        r.registerMethod("core.world.hero.health.max.set",a->{arity(a,1,1);int hp=integer(a.get(0),1,10000);effect(1);owner.HT=hp;owner.HP=Math.min(hp,owner.HP);return (long)hp;});
+        r.registerMethod("core.world.hero.health.max.set",a->{arity(a,1,1);int hp=integer(a.get(0),1,extended()?Integer.MAX_VALUE:10000);effect(1);owner.HT=hp;owner.HP=Math.min(hp,owner.HP);return (long)hp;});
         r.registerMethod("core.world.hero.strength.get",a->{arity(a,0,0);require();return (long)owner.STR;});
-        r.registerMethod("core.world.hero.strength.set",a->{arity(a,1,1);int n=integer(a.get(0),1,100);effect(1);owner.STR=n;return (long)n;});
-        r.registerMethod("core.world.hero.gold.set",a->{arity(a,1,1);int n=integer(a.get(0),0,1000000);effect(1);Dungeon.gold=n;GameScene.updateItemDisplays=true;return (long)n;});
-        r.registerMethod("core.world.hero.energy.set",a->{arity(a,1,1);int n=integer(a.get(0),0,1000000);effect(1);Dungeon.energy=n;GameScene.updateItemDisplays=true;return (long)n;});
+        r.registerMethod("core.world.hero.strength.set",a->{arity(a,1,1);int n=integer(a.get(0),1,extended()?Integer.MAX_VALUE:100);effect(1);owner.STR=n;return (long)n;});
+        r.registerMethod("core.world.hero.gold.set",a->{arity(a,1,1);int n=integer(a.get(0),0,extended()?Integer.MAX_VALUE:1000000);effect(1);Dungeon.gold=n;GameScene.updateItemDisplays=true;return (long)n;});
+        r.registerMethod("core.world.hero.energy.set",a->{arity(a,1,1);int n=integer(a.get(0),0,extended()?Integer.MAX_VALUE:1000000);effect(1);Dungeon.energy=n;GameScene.updateItemDisplays=true;return (long)n;});
         r.registerMethod("core.world.hero.god.set",a->{arity(a,1,1);boolean on=bool(a.get(0));effect(1);invulnerable=new WeakReference<>(on?owner:null);return on;});
         r.registerMethod("core.world.floor.depth",a->{arity(a,0,0);require();return (long)Dungeon.depth;});
         r.registerMethod("core.world.floor.branch",a->{arity(a,0,0);require();return (long)Dungeon.branch;});

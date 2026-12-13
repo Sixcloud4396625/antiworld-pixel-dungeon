@@ -25,7 +25,7 @@ public final class AncientContent {
         route(ENTRY,"prison.10",floor(FIRST),"entry",false);
         route(RETURN,floor(FIRST),"prison.10","REGULAR_EXIT",true);
         for(int d=FIRST;d<LAST;d++){route(down(d),floor(d),floor(d+1),"entry",false);route(up(d+1),floor(d+1),floor(d),"exit",true);}
-        RouteGame.registerBoss(BOSS,floor(15));RouteGame.registerBoss("ancient_chimera",floor(20));RouteGame.registerBoss("great_autominer",floor(25));RouteGame.registerBoss("walking_castle",floor(30));RouteGame.registerBoss("betrayer",floor(35));RouteGame.registerBoss("ancient_djinn",floor(40));
+        RouteGame.registerBoss(BOSS,floor(15));RouteGame.registerBoss("ancient_chimera",floor(20));RouteGame.registerBoss("great_autominer",floor(25));RouteGame.registerBoss("walking_castle",floor(30));RouteGame.registerBoss("betrayer",floor(35));RouteGame.registerBoss("ancient_djinn",floor(40));CastleRewards.register();VampireRewards.register();PrisonRewards.register();MinerRewards.register();BetrayerRewards.register();DjinnRewards.register();
     }
     public static boolean tryMask(Hero hero,com.shatteredpixel.shatteredpixeldungeon.items.TengusMask mask){
         if(Dungeon.level instanceof GehennaBossLevel?!(mask instanceof com.shatteredpixel.shatteredpixeldungeon.items.DemonMask):mask.getClass()!=com.shatteredpixel.shatteredpixeldungeon.items.TengusMask.class)return false;

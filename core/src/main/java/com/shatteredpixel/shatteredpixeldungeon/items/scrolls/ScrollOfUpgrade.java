@@ -95,7 +95,8 @@ public class ScrollOfUpgrade extends InventoryScroll {
 
 		Degrade.detach( curUser, Degrade.class );
 
-		boolean preserve=com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.preserve(item);
+		boolean extraStone=item instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.VampireWeapons.BattleStone && com.shatteredpixel.shatteredpixeldungeon.content.VampireGearRules.extraScrollLevel(item.trueLevel());
+        boolean preserve=com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.preserve(item);
         boolean oldCurse=item.cursed;
         Weapon.Enchantment oldEnchant=item instanceof Weapon?((Weapon)item).enchantment:null;
         Armor.Glyph oldGlyph=item instanceof Armor?((Armor)item).glyph:null;
@@ -155,6 +156,7 @@ public class ScrollOfUpgrade extends InventoryScroll {
 		}
 
 		if(preserve){item.setCursed(oldCurse);if(oldEnchant!=null&&oldEnchant.curse())((Weapon)item).enchant(oldEnchant);if(oldGlyph!=null&&oldGlyph.curse())((Armor)item).inscribe(oldGlyph);}
+        com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.scrollBonus(curUser,item,extraStone,preserve);
         Badges.validateItemLevelAquired( item );
 		Statistics.upgradesUsed++;
 		Badges.validateMageUnlock();

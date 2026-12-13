@@ -383,7 +383,7 @@ abstract public class MissileWeapon extends Weapon {
 			//30% chance to be cursed
 			//10% chance to be enchanted
 			float effectRoll = Random.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEpoch.factor(Dungeon.hero)) {
 				enchant(Enchantment.randomCurse());
 				setCursed(true);
 			} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier())){
@@ -505,13 +505,16 @@ abstract public class MissileWeapon extends Weapon {
 		return super.enchant(ench);
 	}
 
-	protected void decrementDurability(){
+	public void minerRepair(){durability=MAX_DURABILITY;updateQuickslot();}
+
+    protected void decrementDurability(){
         if(sanctified() || (parent!=null&&parent.sanctified())) {parent=null;return;}
 		//if this weapon was thrown from a source stack, degrade that stack.
 		//unless a weapon is about to break, then break the one being thrown
 		if (parent != null){
 			if (parent.durability <= parent.durabilityPerUse()){
 				durability = 0;
+                com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MinerArtifacts.broken(Dungeon.hero);
 				parent.durability = MAX_DURABILITY;
 				parent.extraThrownLeft = false;
 				if (parent.durabilityPerUse() < 100f) {
@@ -529,6 +532,7 @@ abstract public class MissileWeapon extends Weapon {
 			if (durability > 0 && durability <= durabilityPerUse()){
 				GLog.w(Messages.get(this, "about_to_break"));
 			} else if (durabilityPerUse() < 100f && durability <= 0){
+                com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MinerArtifacts.broken(Dungeon.hero);
 				GLog.n(Messages.get(this, "has_broken"));
 			}
 		}

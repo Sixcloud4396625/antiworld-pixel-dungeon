@@ -51,13 +51,18 @@ public class Mechaspring extends Artifact {
         int from=h.pos,to=route.get(i);charge--;updateQuickslot();Alpha30Talents.jumpDamage(h,from,level(),true);
         h.sprite.jump(from,to,()->{h.move(to,false);if(!h.isAlive())return;h.sprite.place(h.pos);Alpha30Talents.jumpDamage(h,h.pos,level(),false);Dungeon.observe();GameScene.updateFog();jumpLeg(h,route,i+1);});
     }
-    @Override public void restoreFromBundle(com.watabou.utils.Bundle b){super.restoreFromBundle(b);chargeCap=Alpha25Rules.springCapacity(level());charge=Math.max(0,Math.min(chargeCap,b.getInt("charge")));}
+    @Override public void restoreFromBundle(com.watabou.utils.Bundle b){super.restoreFromBundle(b);chargeCap=springCapacity();charge=Math.max(0,Math.min(chargeCap,b.getInt("charge")));}
     @Override public boolean doEquip(Hero h){return false;}
-    public void tick(){if(charge>=chargeCap){partialCharge=0;return;}partialCharge=Alpha25Rules.springProgress(partialCharge,level());if(Alpha25Rules.springReady(partialCharge)){partialCharge=0;charge++;updateQuickslot();}}
-    public void kill(){if(level()>=10)return;if(++exp>=Alpha25Rules.springKills(level())){exp=0;upgrade();chargeCap=Alpha25Rules.springCapacity(level());updateQuickslot();}}
+    private int springCapacity(){return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? 2+level()/2 : Alpha25Rules.springCapacity(level());}
+    public void tick(){if(charge>=chargeCap){partialCharge=0;return;}partialCharge=(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? partialCharge+1f/Math.max(1,12-level()/2) : Alpha25Rules.springProgress(partialCharge,level()));if(Alpha25Rules.springReady(partialCharge)){partialCharge=0;charge++;updateQuickslot();}}
+    public void kill(){if(!canGainLevel())return;if(++exp>=(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(5L+2L*level()) : Alpha25Rules.springKills(level()))){exp=0;upgrade();chargeCap=springCapacity();updateQuickslot();}}
     public static Mechaspring find(Hero h){return h.belongings.getItem(Mechaspring.class);}
     public static class Recharger extends Buff {
         {revivePersists=true;}
         @Override public boolean act(){if(target instanceof Hero){Mechaspring a=find((Hero)target);if(a!=null)a.tick();}spend(TICK);return true;}
+    }
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = springCapacity();
     }
 }

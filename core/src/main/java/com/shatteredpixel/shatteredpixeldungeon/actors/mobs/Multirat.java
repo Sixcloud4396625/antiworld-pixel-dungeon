@@ -51,6 +51,7 @@ public class Multirat extends Mob {
     @Override protected boolean act(){
         if(paralysed>0){if(leapTarget>=0)GameScene.targetedCell(leapTarget,2f);return super.act();}
         if(leapTarget>=0)return resolveLeap();
+        if(started&&com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.ratSplit(this)){spend(TICK);return true;}
         if(started&&Dungeon.hero.isAlive()&&state==HUNTING){
             if(invisible>0){spend(TICK);return true;}
             if(cooldown>0)cooldown--;

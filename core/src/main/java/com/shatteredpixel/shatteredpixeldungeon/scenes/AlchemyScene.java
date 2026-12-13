@@ -86,9 +86,16 @@ public class AlchemyScene extends PixelScene {
 	//max of 3 inputs, and 3 potential recipe outputs
 	private static InputButton[] inputs = new InputButton[3];
     private static boolean greatCauldron;
-    private static boolean great(){return com.shatteredpixel.shatteredpixeldungeon.content.CommanderRewards.opened(com.shatteredpixel.shatteredpixeldungeon.content.CommanderRewards.BLOOD)||com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.isMage(Dungeon.hero)||com.shatteredpixel.shatteredpixeldungeon.meta.MetaGame.isUnlocked(com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.ATOMIC)||greatCauldron || toolkit instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SuperBrewer;}
+    private static boolean great(){return (Dungeon.hero!=null&&Dungeon.hero.belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.BichPacket.class)!=null)||com.shatteredpixel.shatteredpixeldungeon.content.MinerRewards.available(com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.BichPacket.class)||com.shatteredpixel.shatteredpixeldungeon.content.CommanderRewards.opened(com.shatteredpixel.shatteredpixeldungeon.content.CommanderRewards.BLOOD)||com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.isMage(Dungeon.hero)||com.shatteredpixel.shatteredpixeldungeon.meta.MetaGame.isUnlocked(com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.ATOMIC)||greatCauldron || toolkit instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SuperBrewer;}
     private static boolean usable(Item i){return Recipe.usableInRecipe(i) || ((greatCauldron||toolkit instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SuperBrewer) && com.shatteredpixel.shatteredpixeldungeon.content.GreatAlchemy.accepts(i));}
-    private static ArrayList<Recipe> recipes(ArrayList<Item> ingredients){ArrayList<Recipe> mage=com.shatteredpixel.shatteredpixeldungeon.content.TaintedMageRecipes.find(ingredients,toolkit);if(!mage.isEmpty())return mage;ArrayList<Recipe> r=ingredients.size()<=3?Recipe.findRecipes(ingredients):new ArrayList<>();if(greatCauldron||toolkit instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SuperBrewer){ArrayList<Recipe> special=com.shatteredpixel.shatteredpixeldungeon.content.GreatAlchemy.find(ingredients);if(!special.isEmpty())return special;}while(r.size()>3)r.remove(r.size()-1);return r;}
+    private static ArrayList<Recipe> recipes(ArrayList<Item> ingredients){
+        ArrayList<Item> base=com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.PacketRecipe.base(ingredients);
+        if(!base.isEmpty()&&base.size()!=ingredients.size()){
+            ArrayList<Recipe> wrapped=new ArrayList<>();for(Recipe recipe:baseRecipes(base))if(!(recipe instanceof com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst.Recipe))wrapped.add(new com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.PacketRecipe(recipe));return wrapped;
+        }
+        return baseRecipes(ingredients);
+    }
+    private static ArrayList<Recipe> baseRecipes(ArrayList<Item> ingredients){ArrayList<Recipe> mage=com.shatteredpixel.shatteredpixeldungeon.content.TaintedMageRecipes.find(ingredients,toolkit);if(!mage.isEmpty())return mage;ArrayList<Recipe> r=ingredients.size()<=3?Recipe.findRecipes(ingredients):new ArrayList<>();if(greatCauldron||toolkit instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SuperBrewer){ArrayList<Recipe> special=com.shatteredpixel.shatteredpixeldungeon.content.GreatAlchemy.find(ingredients);if(!special.isEmpty())return special;}while(r.size()>3)r.remove(r.size()-1);return r;}
 	private static final CombineButton[] combines = new CombineButton[3];
 	private static final OutputSlot[] outputs = new OutputSlot[3];
 
@@ -298,7 +305,7 @@ public class AlchemyScene extends PixelScene {
 												if (item != null && inputs[0] != null) {
 													for (int i = 0; i < inputs.length; i++) {
 														if (inputs[i].item() == null) {
-															if (item instanceof LiquidMetal || item instanceof MissileWeapon){
+															if (item instanceof LiquidMetal || item instanceof MissileWeapon || (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat && com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.meatCost()>1)){
 																inputs[i].item(item.detachAll(Dungeon.hero.belongings.backpack));
 															} else {
 																inputs[i].item(item.detach(Dungeon.hero.belongings.backpack));
@@ -569,7 +576,7 @@ public class AlchemyScene extends PixelScene {
 				if (item != null && inputs[0] != null) {
 					for (int i = 0; i < inputs.length; i++) {
 						if (inputs[i].item() == null) {
-							if (item instanceof LiquidMetal || item instanceof MissileWeapon){
+							if (item instanceof LiquidMetal || item instanceof MissileWeapon || (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat && com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.meatCost()>1)){
 								inputs[i].item(item.detachAll(Dungeon.hero.belongings.backpack));
 							} else {
 								inputs[i].item(item.detach(Dungeon.hero.belongings.backpack));

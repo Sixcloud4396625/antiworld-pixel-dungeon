@@ -14,6 +14,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 public class PotionOfSneezing extends Potion {
     @Override public void shatter(int cell) {
         splash(cell); if (Dungeon.level.heroFOV[cell]) identify();
-        GameScene.add(Blob.seed(cell, 180, GuardianSmog.class));
+        GameScene.add(Blob.seed(cell, Math.round(com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.duration(this,180,true)), GuardianSmog.class));
     }
 }

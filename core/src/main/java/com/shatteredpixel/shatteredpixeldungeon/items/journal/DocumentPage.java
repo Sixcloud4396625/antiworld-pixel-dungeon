@@ -60,7 +60,7 @@ public abstract class DocumentPage extends Item {
 			WndJournal.AlchemyTab.currentPageIdx = document().pageIdx(page());
 		} else if (document().isLoreDoc()){
 			WndJournal.last_index = 3;
-			WndJournal.CatalogTab.currentItemIdx = 3;
+			WndJournal.CatalogTab.currentItemIdx = com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.technical(document())?WndJournal.CatalogTab.DOCUMENTS_IDX:3;
 		}
 		document().findPage(page);
 		Sample.INSTANCE.play( Assets.Sounds.ITEM );

@@ -148,7 +148,7 @@ public class RingOfWealth extends Ring {
 		triesToDrop.countDown(tries);
 		while ( triesToDrop.count() <= 0 ){
 			if (dropsToEquip.count() <= 0){
-				int equipBonus = com.shatteredpixel.shatteredpixeldungeon.actors.hero.MechanicalHunterAPI.wealthEquipBonus(target);
+				int equipBonus = Math.max(com.shatteredpixel.shatteredpixeldungeon.actors.hero.MechanicalHunterAPI.wealthEquipBonus(target), com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.wealth(target));
 
 				//A second ring of wealth can be at most +1 when calculating wealth bonus for equips
 				//This is to prevent using an upgraded wealth to farm another upgraded wealth and
@@ -287,7 +287,7 @@ public class RingOfWealth extends Ring {
 	private static Item genEquipmentDrop( int level ){
 		Item result;
 		//each upgrade increases depth used for calculating drops by 1
-		int floorset = (Dungeon.depth + level)/5;
+		int floorset = (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) + level)/5;
 		switch (Random.Int(5)){
 			default: case 0: case 1:
 				Weapon w = Generator.randomWeapon(floorset, true);

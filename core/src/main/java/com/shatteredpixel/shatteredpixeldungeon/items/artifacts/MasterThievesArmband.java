@@ -192,8 +192,8 @@ public class MasterThievesArmband extends Artifact {
 							charge--;
 							exp += 3;
 							Talent.onArtifactUsed(Dungeon.hero);
-							while (exp >= (10 + Math.round(3.33f * level())) && level() < levelCap) {
-								exp -= 10 + Math.round(3.33f * level());
+							while (exp >= (com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(10L + Math.round(3.33f * level()))) && canGainLevel()) {
+								exp -= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(10L + Math.round(3.33f * level()));
 								Catalog.countUse(MasterThievesArmband.class);
 								GLog.p(Messages.get(MasterThievesArmband.class, "level_up"));
 								upgrade();
@@ -314,8 +314,8 @@ public class MasterThievesArmband extends Artifact {
 				GLog.i(Messages.get(MasterThievesArmband.class, "stole_item", item.name()));
 
 				Talent.onArtifactUsed(Dungeon.hero);
-				while (exp >= (10 + Math.round(3.33f * level())) && level() < levelCap) {
-					exp -= 10 + Math.round(3.33f * level());
+				while (exp >= (com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(10L + Math.round(3.33f * level()))) && canGainLevel()) {
+					exp -= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(10L + Math.round(3.33f * level()));
 					Catalog.countUse(MasterThievesArmband.class);
 					GLog.p(Messages.get(MasterThievesArmband.class, "level_up"));
 					upgrade();
@@ -344,4 +344,8 @@ public class MasterThievesArmband extends Artifact {
 	}
 
 
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = 5 + level()/2;
+    }
 }

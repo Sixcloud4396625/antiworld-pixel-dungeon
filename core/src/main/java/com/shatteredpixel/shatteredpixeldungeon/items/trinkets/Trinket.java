@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI;
+import com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Recipe;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -40,8 +42,17 @@ public abstract class Trinket extends Item {
 
 	@Override
 	public boolean isUpgradable() {
-		return false;
-	}
+        return !(this instanceof PlaceHolder) && DifficultyAPI.ragnarok() && canBrewUpgrade();
+    }
+
+    public final boolean canBrewUpgrade() {
+        return !(this instanceof PlaceHolder) && RagnarokUpgradeRules.canAdvance(level(),
+            com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.trinketCap(Dungeon.hero), DifficultyAPI.ragnarok());
+    }
+
+    @Override public Item upgrade() {
+        return trueLevel() == Integer.MAX_VALUE ? this : super.upgrade();
+    }
 
 	protected abstract int upgradeEnergyCost();
 
@@ -110,12 +121,13 @@ public abstract class Trinket extends Item {
 
 		@Override
 		public boolean testIngredients(ArrayList<Item> ingredients) {
-			return ingredients.size() == 1 && ingredients.get(0) instanceof Trinket && ingredients.get(0).level() < com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.trinketCap(Dungeon.hero);
+			return ingredients.size() == 1 && ingredients.get(0) instanceof Trinket && ((Trinket)ingredients.get(0)).canBrewUpgrade();
 		}
 
 		@Override
 		public int cost(ArrayList<Item> ingredients) {
-			return ((Trinket)ingredients.get(0)).upgradeEnergyCost();
+			Trinket trinket = (Trinket)ingredients.get(0);
+            return trinket.upgradeEnergyCost();
 		}
 
 		@Override

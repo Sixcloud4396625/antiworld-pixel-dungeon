@@ -6,7 +6,10 @@ public final class RoomGraphAPI {
  public final int w,h;public final int[] cells;public final List<Integer> rooms=new ArrayList<>();public final List<int[]> edges=new ArrayList<>();public int entry,exit;
  private final Random r;private final int kind;private final boolean eulerLayout;private final int[] roomOwner;
  private RoomGraphAPI(int w,int h,long seed,int kind){this.w=w;this.h=h;this.kind=kind;r=new Random(seed);eulerLayout=kind==2&&Math.floorMod(seed,3)==0;cells=new int[w*h];roomOwner=new int[w*h];Arrays.fill(roomOwner,-1);}
- public static RoomGraphAPI make(long seed,int kind){Random sizes=new Random(seed);RoomGraphAPI g=new RoomGraphAPI(43+sizes.nextInt(15),39+sizes.nextInt(15),seed,kind);g.split(1,1,g.w-2,g.h-2,0);g.entry=g.rooms.get(0);g.exit=g.rooms.get(g.rooms.size()-1);if(!g.eulerLayout)g.addLoops();g.decorate();return g;}
+ public static RoomGraphAPI make(long seed,int kind){return make(seed,kind,false);}
+ public static RoomGraphAPI make(long seed,int kind,boolean expanded){Random sizes=new Random(seed);int scale=expanded?2:1;return makeSized(seed,kind,(43+sizes.nextInt(15))*scale,(39+sizes.nextInt(15))*scale);}
+ /** Same seeded generator in a bounded expansion wing. */
+ public static RoomGraphAPI makeSized(long seed,int kind,int w,int h){if(w<10||h<10)throw new IllegalArgumentException("room graph too small");RoomGraphAPI g=new RoomGraphAPI(w,h,seed,kind);g.split(1,1,g.w-2,g.h-2,0);g.entry=g.rooms.get(0);g.exit=g.rooms.get(g.rooms.size()-1);if(!g.eulerLayout)g.addLoops();g.decorate();return g;}
  private void put(int x,int y,int v){if(x>0&&y>0&&x<w-1&&y<h-1)cells[x+y*w]=v;}
  private int split(int x,int y,int a,int b,int depth){
   boolean vertical=a>=b;if(a>=24&&b>=24)vertical=r.nextBoolean();else if(a<24)vertical=false;else if(b<24)vertical=true;
@@ -48,7 +51,7 @@ public final class RoomGraphAPI {
   if(kind==2){for(int[] edge:edges){int p=edge[2];if(cells[p]==PASSAGE&&r.nextInt(5)!=0){cells[p]=MAGMA;int[] adjacent={p-1,p+1,p-w,p+w};for(int q:adjacent)if(q>0&&q<cells.length&&cells[q]==PASSAGE)cells[q]=MAGMA;}}}
   if(kind==1){for(int[] edge:edges)if(cells[edge[2]]==PASSAGE&&r.nextBoolean())cells[edge[2]]=DOOR;}
   // Correlated, irregular pools made by bounded random walks inside rooms, not rectangles.
-  for(int center:rooms){int p=center;int liquid=kind==0&&(center==rooms.get(1)||center!=rooms.get(0)&&r.nextBoolean())?SLUDGE:WATER;
+  for(int center:rooms){int p=center;int liquid=kind==0&&(rooms.size()>1&&center==rooms.get(1)||center!=rooms.get(0)&&r.nextBoolean())?SLUDGE:WATER;
    if(kind==2&&r.nextBoolean())liquid=MAGMA;else if(kind!=0&&r.nextBoolean())liquid=GRASS;
    int count=8+r.nextInt(kind==0?35:16);for(int n=0;n<count;n++){int nx=p%w+r.nextInt(3)-1,ny=p/w+r.nextInt(3)-1;if(nx<=1||ny<=1||nx>=w-2||ny>=h-2)continue;int q=nx+ny*w;if(cells[q]!=FLOOR&&cells[q]!=liquid){p=center;continue;}p=q;
     boolean near=false;for(int d:new int[]{1,-1,w,-w})if(cells[p+d]==PASSAGE||cells[p+d]==DOOR)near=true;

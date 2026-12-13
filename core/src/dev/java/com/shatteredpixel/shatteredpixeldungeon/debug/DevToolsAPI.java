@@ -34,6 +34,13 @@ public final class DevToolsAPI {
         return true;
     }
     private DevToolsAPI() {}
+    public static boolean extendedNumbers(){return true;}
+    public static boolean labActive(){return isDebugRun()&&Dungeon.depth==0&&Dungeon.branch==999;}
+    public static void registerLab(){
+        com.shatteredpixel.shatteredpixeldungeon.routes.RouteGame.registerRegion("dev_lab");
+        com.shatteredpixel.shatteredpixeldungeon.routes.RouteGame.registerFloor(new com.shatteredpixel.shatteredpixeldungeon.routes.RouteRegistry.Floor<com.shatteredpixel.shatteredpixeldungeon.levels.Level>("dev_lab.0","dev_lab",new com.shatteredpixel.shatteredpixeldungeon.routes.RouteRegistry.Address(0,999),false,false,com.shatteredpixel.shatteredpixeldungeon.levels.DevTestLevel::new));
+        com.shatteredpixel.shatteredpixeldungeon.routes.RouteGame.registerRoute(new com.shatteredpixel.shatteredpixeldungeon.routes.RouteRegistry.Route("dev.lab.return","dev_lab.0","sewers.1","entry",com.shatteredpixel.shatteredpixeldungeon.routes.RouteRegistry.Direction.ASCEND,c->Dungeon.debugRun));
+    }
     public static boolean available() { return true; }
     public static boolean pending() { return nextRun; }
     public static void nextRun(boolean debug, String variant) {
@@ -79,37 +86,53 @@ public final class DevToolsAPI {
     public static Item make(Class<? extends Item> type) { return Reflection.newInstance(type); }
     public static void give(Class<? extends Item> type, int level, int count) {
         if (!canUse()) return;
+        if(count<1 || level<0) throw new IllegalArgumentException("Invalid quantity or level");
         Item item=make(type);
         if (item==null) throw new IllegalArgumentException("Cannot construct item");
         for(int i=0;i<(item.stackable?1:count);i++) {
             Item next=i==0?item:make(type);
             if (next==null) throw new IllegalArgumentException("Cannot construct item");
-            int max=next instanceof Trinket?3:10;
-            if (next instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact) {
-                var artifact=(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact)next;
-                artifact.transferUpgrade(Math.max(0,level-artifact.visiblyUpgraded()));
-            } else if (next.isUpgradable() || next instanceof Trinket) {
-                next.upgrade(Math.max(0,Math.min(max,level)-next.level()));
-            }
+            // Set the native int directly; do not loop billions of upgrade calls.
+            if (next.isUpgradable() || next instanceof Trinket || next instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact) next.level(level);
             next.quantity(next.stackable?count:1);
             next.identify(false);
             if (!next.collect()) Dungeon.level.drop(next,Dungeon.hero.pos);
         }
         GameScene.updateItemDisplays=true;
     }
+    public static List<Class<? extends Mob>> mobs() {
+        Set<Class<? extends Mob>> result = new LinkedHashSet<>();
+        Set<Class<?>> source = new LinkedHashSet<>(ContentGame.registeredMobs());
+        for (var category : com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary.values()) source.addAll(category.entities());
+        for (Class<?> type : source) {
+            if (!Mob.class.isAssignableFrom(type) || Modifier.isAbstract(type.getModifiers()) || !Modifier.isPublic(type.getModifiers())) continue;
+            try { type.getConstructor(); result.add(type.asSubclass(Mob.class)); } catch(NoSuchMethodException ignored) {}
+        }
+        ArrayList<Class<? extends Mob>> sorted = new ArrayList<>(result);
+        sorted.sort(Comparator.comparing(Class::getSimpleName));
+        return sorted;
+    }
     public static boolean spawn(Class<? extends Mob> type) {
         if (!canUse()) return false;
+        // Arena-bound entities are unsafe away from their native maps.
+        if(com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary.BOSSES.entities().contains(type) || com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary.QUEST.entities().contains(type)) return false;
         Mob mob=Reflection.newInstance(type);
-        if (mob==null) return false;
+        if (mob==null || mob.spriteClass==null) return false;
         int p=Dungeon.hero.pos;
         for(int off:com.watabou.utils.PathFinder.NEIGHBOURS8) {
             int cell=p+off;
             if (Dungeon.level.insideMap(cell) && Dungeon.level.passable[cell] && !Dungeon.level.solid[cell]
-                    && Actor.findChar(cell)==null && Dungeon.level.traps.get(cell)==null && !Dungeon.level.pit[cell]) {
+                    && Actor.findChar(cell)==null && Dungeon.level.traps.get(cell)==null && !Dungeon.level.pit[cell]
+                    && Dungeon.level.getTransition(cell)==null && (!mob.properties().contains(com.shatteredpixel.shatteredpixeldungeon.actors.Char.Property.LARGE)||Dungeon.level.openSpace[cell])) {
                 mob.pos=cell; GameScene.add(mob); Dungeon.observe(); return true;
             }
         }
         return false;
+    }
+    public static void resetLab(){
+        if(!canUse()||!labActive())return;
+        InterlevelScene.mode=InterlevelScene.Mode.RESET;
+        ShatteredPixelDungeon.switchScene(InterlevelScene.class);
     }
     public static void teleport(int depth) {
         teleport(depth,0);

@@ -66,11 +66,18 @@ public class Ring extends KindofMisc {
 			put("quartz",ItemSpriteSheet.RING_QUARTZ);
 			put("agate",ItemSpriteSheet.RING_AGATE);
 			put("diamond",ItemSpriteSheet.RING_DIAMOND);
+			// New gemstones join the same shuffled appearance pool as native rings.
+			put("v7gem0", ItemSpriteSheet.V7_RING_BASE+0);
+			put("v7gem1", ItemSpriteSheet.V7_RING_BASE+1);
+			put("v7gem2", ItemSpriteSheet.V7_RING_BASE+2);
+			put("v7gem3", ItemSpriteSheet.V7_RING_BASE+3);
+			put("v7gem4", ItemSpriteSheet.V7_RING_BASE+4);
+			put("v7gem5", ItemSpriteSheet.V7_RING_BASE+5);
 		}
 	};
 	
 	private static ItemStatusHandler<Ring> handler;
-	
+
 	private String gem;
 	
 	//rings cannot be 'used' like other equipment, so they ID purely based on exp
@@ -78,7 +85,7 @@ public class Ring extends KindofMisc {
 	
 	@SuppressWarnings("unchecked")
 	public static void initGems() {
-		handler = new ItemStatusHandler<>( (Class<? extends Ring>[])Generator.Category.RING.classes, gems );
+		handler = new ItemStatusHandler<>((Class<? extends Ring>[])Generator.Category.RING.classes, gems );
 	}
 
 	public static void clearGems(){
@@ -95,7 +102,7 @@ public class Ring extends KindofMisc {
 	
 	@SuppressWarnings("unchecked")
 	public static void restore( Bundle bundle ) {
-		handler = new ItemStatusHandler<>( (Class<? extends Ring>[])Generator.Category.RING.classes, gems, bundle );
+		handler = new ItemStatusHandler<>((Class<? extends Ring>[])Generator.Category.RING.classes, gems, bundle );
 	}
 	
 	public Ring() {
@@ -159,7 +166,7 @@ public class Ring extends KindofMisc {
 	public void setKnown() {
 		if (!anonymous) {
 			if (!isKnown()) {
-				handler.know(this);
+				if(handler!=null)handler.know(this);
 			}
 
 			if (Dungeon.hero.isAlive()) {
@@ -273,7 +280,7 @@ public class Ring extends KindofMisc {
 		level(n);
 		
 		//30% chance to be cursed
-		if (Random.Float() < 0.3f) {
+		if (Random.Float() < 0.3f * com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEpoch.factor(com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero)) {
 			setCursed(true);
 		}
 		
@@ -281,15 +288,17 @@ public class Ring extends KindofMisc {
 	}
 	
 	public static HashSet<Class<? extends Ring>> getKnown() {
-		return handler.known();
+		return handler == null ? new HashSet<>() : new HashSet<>(handler.known());
 	}
 	
 	public static HashSet<Class<? extends Ring>> getUnknown() {
-		return handler.unknown();
+		HashSet<Class<? extends Ring>> result=handler == null ? new HashSet<>() : new HashSet<>(handler.unknown());
+        result.removeIf(c -> !com.shatteredpixel.shatteredpixeldungeon.content.CastleRewards.available(c));
+        return result;
 	}
 	
 	public static boolean allKnown() {
-		return handler != null && handler.known().size() == Generator.Category.RING.classes.length;
+		return handler != null && getUnknown().isEmpty();
 	}
 	
 	@Override
@@ -370,7 +379,8 @@ public class Ring extends KindofMisc {
 				&& spiritForm.ring().buffClass == type){
 			bonus += spiritForm.ring().soloBonus();
 		}
-		if(target==Dungeon.hero&&type==RingOfWealth.Wealth.class&&com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ArtifactAPI.primaryType(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband.class))bonus++;
+		if(type==RingOfWealth.Wealth.class)bonus+=com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.wealth(target);
+        if(target==Dungeon.hero&&type==RingOfWealth.Wealth.class&&com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ArtifactAPI.primaryType(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband.class))bonus++;
         return bonus;
 	}
 
@@ -386,7 +396,8 @@ public class Ring extends KindofMisc {
 				&& target.buff(SpiritForm.SpiritFormBuff.class).ring().buffClass == type){
 			bonus += target.buff(SpiritForm.SpiritFormBuff.class).ring().soloBuffedBonus();
 		}
-		if(target==Dungeon.hero&&type==RingOfWealth.Wealth.class&&com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ArtifactAPI.primaryType(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband.class))bonus++;
+		if(type==RingOfWealth.Wealth.class)bonus+=com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.wealth(target);
+        if(target==Dungeon.hero&&type==RingOfWealth.Wealth.class&&com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ArtifactAPI.primaryType(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband.class))bonus++;
         return bonus;
 	}
 

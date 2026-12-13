@@ -21,7 +21,9 @@ public class AncientDjinn extends AncientExpansionMobs.LargeBoss {
  @Override public void die(Object cause){surrender();}
  private void surrender(){if(surrendered)return;surrendered=true;HP=Math.max(1,HP);alignment=Alignment.NEUTRAL;state=PASSIVE;}
  /** This executes on the actor turn, never inside the hero attack animation callback. */
- private void beginBurial(){FinalHazardAPI.clear(pending);pending=new int[0];path=new int[0];left=new int[0];right=new int[0];primary=new int[0];orbitCenter=-1;
+ private void beginBurial(){
+  if(Dungeon.hero!=null&&Dungeon.hero.isAlive())com.shatteredpixel.shatteredpixeldungeon.meta.MetaGame.event(com.shatteredpixel.shatteredpixeldungeon.content.DjinnRewards.EVENT);
+  FinalHazardAPI.clear(pending);pending=new int[0];path=new int[0];left=new int[0];right=new int[0];primary=new int[0];orbitCenter=-1;
   // Terminal routes remain prohibited. Unlock native boss state so hunger and turns continue.
   Dungeon.level.unseal();((FinalDesertLevel)Dungeon.level).sealTerminalEntrance();BossHealthBar.assignBoss(null);Dungeon.hero.interrupt();
   if(sprite instanceof FinalRegionSprite)ShatteredPixelDungeon.runOnRenderThread(()->{if(sprite instanceof FinalRegionSprite)((FinalRegionSprite)sprite).surrender();});}
@@ -52,7 +54,7 @@ public class AncientDjinn extends AncientExpansionMobs.LargeBoss {
   }
   if(primaryDone&&(orbitCenter<0||orbitTurn>=8)){FinalHazardAPI.clear(pending);pending=new int[0];primary=new int[0];path=new int[0];stage=0;orbitCenter=-1;}
  }
- @Override protected boolean act(){if(!surrendered&&HP<=HT/10)surrender();if(surrendered){if(burialTick==0)beginBurial();((FinalDesertLevel)Dungeon.level).burial(++burialTick);spend(TICK);return true;}if(!ready()){spend(TICK);return true;}ticks++;if(pending.length>0){if(warning>0)warning--;if(warning<=0)fire();}else if(ticks%7==0)teleport();else if(ticks%(HP>HT/2?3:2)==0)plan();else if(range()>4)step(false);spend(TICK);return true;}
+ @Override protected boolean act(){if(!surrendered&&HP<=HT/10)surrender();if(surrendered){if(burialTick==0)beginBurial();((FinalDesertLevel)Dungeon.level).burial(++burialTick);spend(TICK);return true;}if(!ready()){spend(TICK);return true;}ticks++;if(pending.length>0){if(warning>0)warning--;if(warning<=0)fire();}else if(com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.invert(this)){}else if(ticks%7==0)teleport();else if(ticks%(HP>HT/2?3:2)==0)plan();else if(range()>4)step(false);spend(TICK);return true;}
  @Override public void storeInBundle(Bundle b){super.storeInBundle(b);b.put("djinn_surrender",surrendered);b.put("djinn_warning",warning);b.put("djinn_kind",kind);b.put("djinn_stage",stage);b.put("djinn_dx",dx);b.put("djinn_dy",dy);b.put("djinn_ticks",ticks);b.put("djinn_path",path);b.put("djinn_left",left);b.put("djinn_right",right);b.put("djinn_burial",burialTick);b.put("djinn_orbit_center",orbitCenter);b.put("djinn_orbit_turn",orbitTurn);b.put("djinn_primary",primary);b.put("djinn_primary_done",primaryDone);}
  @Override public void restoreFromBundle(Bundle b){super.restoreFromBundle(b);surrendered=b.getBoolean("djinn_surrender");warning=b.getInt("djinn_warning");kind=b.getInt("djinn_kind");stage=b.getInt("djinn_stage");dx=b.getInt("djinn_dx");dy=b.getInt("djinn_dy");ticks=b.getInt("djinn_ticks");path=b.getIntArray("djinn_path");left=b.getIntArray("djinn_left");right=b.getIntArray("djinn_right");burialTick=b.getInt("djinn_burial");orbitCenter=b.contains("djinn_orbit_center")?b.getInt("djinn_orbit_center"):-1;orbitTurn=b.getInt("djinn_orbit_turn");primary=b.contains("djinn_primary")?b.getIntArray("djinn_primary"):pending;primaryDone=b.getBoolean("djinn_primary_done");if(surrendered){alignment=Alignment.NEUTRAL;state=PASSIVE;BossHealthBar.assignBoss(null);}}
 }

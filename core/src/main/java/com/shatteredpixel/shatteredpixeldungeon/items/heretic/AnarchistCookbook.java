@@ -18,8 +18,8 @@ import java.util.ArrayList;
 public class AnarchistCookbook extends Item {
     private static final String CAST="CAST";
     protected int charges=4;private float progress;
-    private static final int[] COST={2,1,1,1,1,1,3};
-    private static final Talent[] TALENT={null,null,null,Talent.CURSED_CHARMS,Talent.BLIGHT,Talent.BLOODY_LIGHT,Talent.EXSANGUINATION};
+    private static final int[] COST={2,1,1,1,1,1,3,2,3};
+    private static final Talent[] TALENT={null,null,null,Talent.CURSED_CHARMS,Talent.BLIGHT,Talent.BLOODY_LIGHT,Talent.EXSANGUINATION,Talent.LIBERATION,Talent.BEGGAR_DEVOUR};
     {image=ItemSpriteSheet.ANARCHIST_BOOK;unique=true;defaultAction=CAST;}
     @Override public boolean isIdentified(){return true;}
     @Override public boolean isUpgradable(){return false;}
@@ -28,7 +28,10 @@ public class AnarchistCookbook extends Item {
     public void recharge(Hero h,float time){int cap=HereticRules.capacity(h.lvl);if(charges>=cap){progress=0;return;}progress+=time;while(progress>=30&&charges<cap){progress-=30;charges++;}updateQuickslot();}
     protected int castCost(int id){return COST[id];}
     protected boolean usableBy(Hero h){return HereticAPI.isHeretic(h);}
-    protected boolean spellAllowed(Hero h,int id){return TALENT[id]==null||h.hasTalent(TALENT[id]);}
+    protected boolean spellAllowed(Hero h,int id){
+        if(id==7&&!HereticAPI.doomed(h)||id==8&&!HereticAPI.beggar(h))return false;
+        return TALENT[id]==null||h.hasTalent(TALENT[id]);
+    }
     private boolean valid(Hero h,int id){return h==Dungeon.hero&&h.isAlive()&&h.ready&&h.belongings.contains(this)&&usableBy(h)&&charges>=castCost(id)&&spellAllowed(h,id);}
     @Override public void execute(Hero h, String action) {
         super.execute(h, action);
@@ -63,14 +66,40 @@ public class AnarchistCookbook extends Item {
     private void finish(Hero h){if(h.isAlive()){h.sprite.operate(h.pos);h.spendAndNext(1f);}}
     private void castSpell(Hero h,int id){if(!valid(h,id))return;
         if(id==0){GameScene.selectItem(new WndBag.ItemSelector(){public String textPrompt(){return Messages.get(AnarchistCookbook.class,"choose_item");}public boolean itemSelectable(Item i){return HereticAPI.canCurse(h,i);}public void onSelect(Item i){if(i!=null&&valid(h,id)&&HereticAPI.curse(h,i)){pay(h,id);finish(h);}}});return;}
-        if(id==1||id==2||id==6){GameScene.selectCell(new CellSelector.Listener(){public String prompt(){return Messages.get(AnarchistCookbook.class,"choose_target");}public void onSelect(Integer cell){if(cell==null||!valid(h,id)||!Dungeon.level.insideMap(cell)||cell==h.pos||!Dungeon.level.heroFOV[cell])return;Ballistica ray=new Ballistica(h.pos,cell,Ballistica.PROJECTILE);if(ray.collisionPos.intValue()!=cell.intValue())return;Char enemy=Actor.findChar(cell);if(id!=1&&(enemy==null||enemy.alignment!=Char.Alignment.ENEMY))return;pay(h,id);if(id==1){CursedWand.CursedEffect effect=CursedWand.randomValidEffect(AnarchistCookbook.this,h,ray,true);h.busy();h.sprite.zap(cell);effect.FX(AnarchistCookbook.this,h,ray,()->{effect.effect(AnarchistCookbook.this,h,ray,true);finish(h);});return;}if(id==2){Hunger hunger=h.buff(Hunger.class);int n=hunger==null?0:hunger.hunger();enemy.damage(n>=Hunger.STARVING?Random.NormalIntRange(10,20):n>=Hunger.HUNGRY?Random.NormalIntRange(5,10):Random.NormalIntRange(2,5),AnarchistCookbook.this);}else Buff.affect(enemy,Doom.class);finish(h);}});return;}
+        if(id==7){
+            GameScene.selectItem(new WndBag.ItemSelector(){
+                public String textPrompt(){return Messages.get(AnarchistCookbook.class,"choose_item");}
+                public boolean itemSelectable(Item i){return !HereticAPI.removableCurses(h,i).isEmpty();}
+                public void onSelect(Item i){
+                    if(i==null||!valid(h,id))return;
+                    ArrayList<Class<?>> types=HereticAPI.removableCurses(h,i);
+                    if(types.isEmpty())return;
+                    String[] labels=new String[types.size()];for(int n=0;n<labels.length;n++)labels[n]=HereticAPI.curseName(i,types.get(n));
+                    GameScene.show(new WndOptions(Messages.get(AnarchistCookbook.class,"spell7"),Messages.get(AnarchistCookbook.class,"choose_curse"),labels){
+                        @Override protected void onSelect(int n){if(valid(h,id)&&HereticAPI.liberate(h,i,types.get(n))){pay(h,id);finish(h);}}
+                    });
+                }
+            });return;
+        }
+        if(id==8){
+            GameScene.selectCell(new CellSelector.Listener(){
+                public String prompt(){return Messages.get(AnarchistCookbook.class,"choose_target");}
+                public void onSelect(Integer cell){
+                    if(cell==null||!valid(h,id)||!Dungeon.level.insideMap(cell)||!Dungeon.level.heroFOV[cell])return;
+                    Char enemy=Actor.findChar(cell);
+                    if(!HereticAPI.canDevour(h,enemy))return;
+                    pay(h,id);HereticAPI.devour(h,enemy);finish(h);
+                }
+            });return;
+        }
+        if(id==1||id==2||id==6){GameScene.selectCell(new CellSelector.Listener(){public String prompt(){return Messages.get(AnarchistCookbook.class,"choose_target");}public void onSelect(Integer cell){if(cell==null||!valid(h,id)||!Dungeon.level.insideMap(cell)||cell==h.pos||!Dungeon.level.heroFOV[cell])return;Ballistica ray=new Ballistica(h.pos,cell,Ballistica.PROJECTILE);if(ray.collisionPos.intValue()!=cell.intValue())return;Char enemy=Actor.findChar(cell);if(id!=1&&(enemy==null||enemy.alignment!=Char.Alignment.ENEMY))return;pay(h,id);if(id==1){CursedWand.CursedEffect effect=CursedWand.randomValidEffect(AnarchistCookbook.this,h,ray,true);h.busy();h.sprite.zap(cell);effect.FX(AnarchistCookbook.this,h,ray,()->{effect.effect(AnarchistCookbook.this,h,ray,true);finish(h);});return;}if(id==2){enemy.damage(HereticAPI.hungerDamage(h),AnarchistCookbook.this);}else Buff.affect(enemy,Doom.class);finish(h);}});return;}
         pay(h,id);if(id==3)Buff.prolong(h,HereticAPI.Charms.class,30);else if(id==4)Buff.affect(h,HereticAPI.CursedLuck.class).reset();else if(id==5){for(int n=0;n<3&&h.isAlive();n++)h.damage(1,this);if(h.isAlive())Buff.prolong(h,HereticAPI.BloodyLight.class,10);}finish(h);
     }
     public void crownAll(Hero h,int cell){
         ArrayList<Item> candidates=new ArrayList<>();for(Item i:h.belongings)if(HereticAPI.canCurse(h,i))candidates.add(i);
         if(!candidates.isEmpty())HereticAPI.curse(h,Random.element(candidates));
         Char enemy=Actor.findChar(cell);
-        if(enemy!=null&&enemy.alignment==Char.Alignment.ENEMY){Hunger hunger=h.buff(Hunger.class);int n=hunger==null?0:hunger.hunger();Buff.affect(enemy,Doom.class);enemy.damage(n>=Hunger.STARVING?Random.NormalIntRange(10,20):n>=Hunger.HUNGRY?Random.NormalIntRange(5,10):Random.NormalIntRange(2,5),h);}
+        if(enemy!=null&&enemy.alignment==Char.Alignment.ENEMY){Buff.affect(enemy,Doom.class);enemy.damage(HereticAPI.hungerDamage(h),h);}
         Buff.prolong(h,HereticAPI.Charms.class,30);Buff.affect(h,HereticAPI.CursedLuck.class).reset();
         for(int n=0;n<3&&h.isAlive();n++)h.damage(1,this);if(!h.isAlive())return;Buff.prolong(h,HereticAPI.BloodyLight.class,10);
         Ballistica ray=new Ballistica(h.pos,cell,Ballistica.STOP_TARGET);

@@ -3,9 +3,10 @@ import java.util.*;
 /** Scatter non-overlapping islands; narrow paths connect a tree plus extra edges. */
 public final class SkyIslandGraphAPI {
  public static final int VOID=0,LAND=1,CLOUD=2,AIR=3,LILY=4,SPENT=5;
- public final int w=65,h=65,entry,exit;public final int[] cells=new int[w*h];
- public SkyIslandGraphAPI(long seed){Random r=new Random(seed);ArrayList<Integer> centers=new ArrayList<>();
-  int desired=7+r.nextInt(5);for(int i=0;i<2500&&centers.size()<desired;i++){int x=7+r.nextInt(w-14),y=7+r.nextInt(h-14),p=x+y*w;boolean ok=true;for(int c:centers)if(Math.hypot(x-c%w,y-c/w)<13)ok=false;if(ok)centers.add(p);}
+ public final int w,h,entry,exit;public final int[] cells;
+ public SkyIslandGraphAPI(long seed){this(seed,false);}
+ public SkyIslandGraphAPI(long seed,boolean expanded){w=h=expanded?130:65;cells=new int[w*h];Random r=new Random(seed);ArrayList<Integer> centers=new ArrayList<>();
+  int desired=(7+r.nextInt(5))*(expanded?4:1);for(int i=0;i<2500&&centers.size()<desired;i++){int x=7+r.nextInt(w-14),y=7+r.nextInt(h-14),p=x+y*w;boolean ok=true;for(int c:centers)if(Math.hypot(x-c%w,y-c/w)<13)ok=false;if(ok)centers.add(p);}
   centers.sort(Comparator.comparingInt(p->p/w+p%w));entry=centers.get(0);exit=centers.get(centers.size()-1);
   for(int c:centers){int rx=3+r.nextInt(4),ry=3+r.nextInt(4);for(int dy=-ry;dy<=ry;dy++)for(int dx=-rx;dx<=rx;dx++)if(dx*dx/(double)(rx*rx)+dy*dy/(double)(ry*ry)<1.0+r.nextDouble()*.2)cells[c+dx+dy*w]=LAND;cells[c+1]=AIR;cells[c-1]=LILY;}
   for(int i=1;i<centers.size();i++){int c=centers.get(i),best=0;double d=Double.MAX_VALUE;for(int j=0;j<i;j++){int p=centers.get(j);double n=Math.hypot(c%w-p%w,c/w-p/w);if(n<d){d=n;best=j;}}bridge(c,centers.get(best),r);if(i>1&&r.nextBoolean())bridge(c,centers.get(r.nextInt(i)),r);}

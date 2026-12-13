@@ -97,7 +97,7 @@ public class DwarfKing extends Mob {
 
 	@Override
 	public int damageRoll() {
-		return Random.NormalIntRange( 15, 25 );
+		return Random.NormalIntRange( 15, 25 ) * (ragnarokTurns<ragnarokUntil?1:2)/2;
 	}
 
 	@Override
@@ -163,7 +163,8 @@ public class DwarfKing extends Mob {
             if(--hardFinal==0){hardFinalDone=true;die(this);return true;}
             hardFireShow();spend(TICK);return true;
         }
-		if (pos == CityBossLevel.throne){
+		if(phase!=2&&com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.sword(this)){spend(TICK);return true;}
+        if (pos == CityBossLevel.throne){
 			throwItems();
 		}
 

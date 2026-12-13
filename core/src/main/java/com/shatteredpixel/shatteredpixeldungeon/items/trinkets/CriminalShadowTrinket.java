@@ -7,7 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 public class CriminalShadowTrinket extends Trinket {
     { image=ItemSpriteSheet.CRIMINAL_SHADOW; }
     public static int carriedLevel() { return trinketLevel(CriminalShadowTrinket.class); }
-    public static int minDamage(int level) { return 2*(1+Math.max(0,Math.min(3,level))); }
-    @Override protected int upgradeEnergyCost() { return 6+2*level(); }
+    public static int minDamage(int level) { return 2*(1+Math.max(0,com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? Math.min(Integer.MAX_VALUE/4-1,level) : Math.min(3,level))); }
+    @Override protected int upgradeEnergyCost() { return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level()); }
     @Override public String statsDesc() { int min=minDamage(buffedLvl()); return Messages.get(this,"stats_desc",min,min*2); }
 }

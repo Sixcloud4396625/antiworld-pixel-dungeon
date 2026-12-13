@@ -33,7 +33,7 @@ public class ExoticCrystals extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
@@ -57,7 +57,7 @@ public class ExoticCrystals extends Trinket {
 		if (level == -1){
 			return 0f;
 		} else {
-			return 0.2f + 0.2f*level;
+			return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.chance(0.2f + 0.2f*level) : 0.2f + 0.2f*level;
 		}
 	}
 
@@ -69,7 +69,7 @@ public class ExoticCrystals extends Trinket {
 		if (level == -1){
 			return 0f;
 		} else {
-			return level/3f; //0/33/67/100&
+			return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.chance(level/3f) : level/3f; //0/33/67/100&
 		}
 	}
 

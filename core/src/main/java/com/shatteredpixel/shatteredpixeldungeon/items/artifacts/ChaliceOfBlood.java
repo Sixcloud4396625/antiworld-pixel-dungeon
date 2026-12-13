@@ -62,7 +62,7 @@ public class ChaliceOfBlood extends Artifact {
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
 		if (isEquipped( hero )
-				&& level() < levelCap
+				&& canGainLevel()
 				&& !curseDisablesEffect()
 				&& !hero.isInvulnerable(getClass())
 				&& hero.buff(MagicImmune.class) == null)
@@ -117,11 +117,11 @@ public class ChaliceOfBlood extends Artifact {
 	}
 
 	private int minPrickDmg(){
-		return (int)Math.ceil(3 + 2.5f*(level()*level()));
+		return (int)Math.ceil(3 + 2.5d*level()*level());
 	}
 
 	private int maxPrickDmg(){
-		return (int)Math.floor(7 + 3.5f*(level()*level()));
+		return (int)Math.floor(7 + 3.5d*level()*level());
 	}
 
 	private void prick(Hero hero){
@@ -199,7 +199,7 @@ public class ChaliceOfBlood extends Artifact {
 		//grants 5 turns of healing up-front, if hero isn't starving
 		if (target.isStarving()) return;
 
-		float healDelay = 10f - (1.33f + level()*0.667f);
+		float healDelay = Math.max(0.1f, 10f - (1.33f + level()*0.667f));
 		healDelay /= amount;
 		float heal = 5f/healDelay;
 		//effectively 0.5/1/1.5/2/2.5 HP per turn at +0/+6/+8/+9/+10
@@ -226,7 +226,7 @@ public class ChaliceOfBlood extends Artifact {
 				desc += Messages.get(this, "desc_cursed");
 			else if (level() == 0)
 				desc += Messages.get(this, "desc_1");
-			else if (level() < levelCap)
+			else if (canGainLevel())
 				desc += Messages.get(this, "desc_2");
 			else
 				desc += Messages.get(this, "desc_3");
@@ -239,4 +239,8 @@ public class ChaliceOfBlood extends Artifact {
 		//see Regeneration.class for effect
 	}
 
+
+    @Override protected void refreshRagnarokLevel() {
+        image = level() >= 7 ? ItemSpriteSheet.ARTIFACT_CHALICE3 : level() >= 3 ? ItemSpriteSheet.ARTIFACT_CHALICE2 : ItemSpriteSheet.ARTIFACT_CHALICE1;
+    }
 }

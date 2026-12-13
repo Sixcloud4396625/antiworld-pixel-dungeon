@@ -40,8 +40,8 @@ public class Hunger extends Buff implements Hero.Doom {
 	public static final float HUNGRY	= 300f;
 	public static final float STARVING	= 450f;
 
-	private float hungryThreshold(){return HUNGRY*com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.hungerFactor(target);}
-    private float starvingThreshold(){return STARVING*com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.hungerFactor(target);}
+	private float hungryThreshold(){return HUNGRY*com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.hungerFactor(target)*com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.stomachFactor(target);}
+    private float starvingThreshold(){return STARVING*com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.hungerFactor(target)*com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.stomachFactor(target);}
     private float level;
 	private float partialDamage;
 
@@ -64,6 +64,7 @@ public class Hunger extends Buff implements Hero.Doom {
 
 	@Override
 	public boolean act() {
+        if(com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.labActive()){spend(TICK);return true;}
         if(Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ParadiseLevel){spend(TICK);return true;}
         if(com.shatteredpixel.shatteredpixeldungeon.actors.hero.MechanicalHunterAPI.robot(target)){spend(TICK);return true;}
 
@@ -97,7 +98,7 @@ public class Hunger extends Buff implements Hero.Doom {
 				hungerDelay /= SaltCube.hungerGainMultiplier();
 
 				float rate = Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.FinalDesertLevel && ((com.shatteredpixel.shatteredpixeldungeon.levels.FinalDesertLevel)Dungeon.level).crypt() ? 0.25f : 1f;
-                float newLevel = level + rate/hungerDelay;
+                float newLevel = level + rate/hungerDelay * com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.hungerMultiplier(com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfGigantism.bonus(target));
 				if (newLevel >= starvingThreshold()) {
 
 					GLog.n( Messages.get(this, "onstarving") );
@@ -172,6 +173,8 @@ public class Hunger extends Buff implements Hero.Doom {
 
 		BuffIndicator.refreshHero();
 	}
+
+	public boolean isHungry() { return level >= hungryThreshold(); }
 
 	public boolean isStarving() {
 		return level >= starvingThreshold();

@@ -22,7 +22,7 @@ public class GuardianSmog extends Blob {
     public static class Dose extends Buff {
         private int dose, remaining;
         @Override public boolean act() {
-            if (Blob.volumeAt(target.pos, GuardianSmog.class) > 0) {
+            if (Blob.volumeAt(target.pos, GuardianSmog.class) > 0 && !target.isImmune(GuardianSmog.class)) {
                 dose = Math.min(60, dose + 2);
             } else {
                 remaining += dose; dose = 0;
@@ -37,7 +37,7 @@ public class GuardianSmog extends Blob {
     }
     @Override protected void evolve() {
         super.evolve();
-        for (Char ch : Actor.chars()) if (off[ch.pos] > 0) Buff.affect(ch, Dose.class);
+        for (Char ch : Actor.chars()) if (off[ch.pos] > 0 && !ch.isImmune(GuardianSmog.class)) Buff.affect(ch, Dose.class);
     }
     public static class Inhalation extends Buff {
         private int remaining = 200;

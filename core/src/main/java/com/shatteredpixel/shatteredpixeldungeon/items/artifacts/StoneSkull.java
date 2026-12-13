@@ -51,10 +51,10 @@ public class StoneSkull extends Artifact {
         }
     }
     private void absorbDamage(int damage) {
-        if (level() < levelCap && exp >= 0) {
+        if (canGainLevel() && exp >= 0) {
             exp += damage;
-            while (level() < levelCap && exp >= com.shatteredpixel.shatteredpixeldungeon.content.AlphaBalance.skullLevelCost(level())) {
-                exp -= com.shatteredpixel.shatteredpixeldungeon.content.AlphaBalance.skullLevelCost(level());
+            while (canGainLevel() && exp >= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(30, 10, level())) {
+                exp -= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(30, 10, level());
                 upgrade();
             }
         }
@@ -66,10 +66,15 @@ public class StoneSkull extends Artifact {
         updateQuickslot();
     }
     @Override public Item upgrade() {
-        if (level() < levelCap) { super.upgrade(); chargeCap = com.shatteredpixel.shatteredpixeldungeon.content.AlphaBalance.skullCapacity(level()); }
+        if (canGainLevel()) { super.upgrade(); chargeCap = skullCapacity(); }
         return this;
     }
     @Override public Item level(int value) {
-        super.level(value); chargeCap = com.shatteredpixel.shatteredpixeldungeon.content.AlphaBalance.skullCapacity(value); charge = Math.min(charge, chargeCap); return this;
+        super.level(value); chargeCap = skullCapacity(); charge = Math.min(charge, chargeCap); return this;
+    }
+
+    private int skullCapacity(){return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(2L+Math.max(0L,level())*8/10) : com.shatteredpixel.shatteredpixeldungeon.content.AlphaBalance.skullCapacity(level());}
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = skullCapacity();
     }
 }

@@ -164,6 +164,7 @@ public class DM300 extends Mob {
 
 	@Override
 	protected boolean act() {
+        if(!supercharged&&com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.dm(this)){spend(TICK);return true;}
         if(DifficultyAPI.hard() && state==HUNTING && paralysed==0 && !supercharged && ++hardAttack>=HardRules.DM_ATTACK_INTERVAL){
             hardAttack=0;
             if(com.watabou.utils.Random.Int(2)==0){

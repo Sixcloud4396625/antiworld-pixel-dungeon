@@ -37,7 +37,7 @@ public class DimensionalSundial extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
@@ -81,7 +81,7 @@ public class DimensionalSundial extends Trinket {
 		if (level == -1){
 			return 1f;
 		} else {
-			return 0.95f - 0.05f*level;
+			return Math.max(0.05f, 0.95f - 0.05f*level);
 		}
 	}
 

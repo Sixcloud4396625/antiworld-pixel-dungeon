@@ -104,7 +104,7 @@ public abstract class Recipe {
 			int[] needed = inQuantity.clone();
 			
 			for (Item ingredient : ingredients){
-				if (!ingredient.isIdentified()) return false;
+				if (!ingredient.isIdentified() || com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(ingredient)) return false;
 				for (int i = 0; i < inputs.length; i++){
 					if (ingredient.getClass() == inputs[i]){
 						needed[i] -= ingredient.quantity();
@@ -258,6 +258,8 @@ public abstract class Recipe {
 		}
 		
 		com.shatteredpixel.shatteredpixeldungeon.content.DinosaurRecipes.add(result,ingredients);
+        com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.BetrayerExtracts.addRecipes(result,ingredients);
+        if(com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.meatCost()>1){result.removeIf(r->r instanceof StewedMeat.oneMeat||r instanceof StewedMeat.twoMeat||r instanceof StewedMeat.threeMeat);Recipe meat=new com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.MeatRecipe();if(meat.testIngredients(ingredients))result.add(meat);}
 		return result;
 	}
 	

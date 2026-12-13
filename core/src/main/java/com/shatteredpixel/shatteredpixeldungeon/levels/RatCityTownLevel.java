@@ -30,14 +30,16 @@ public class RatCityTownLevel extends RegularLevel {
     @Override public String tilesTex(){return Assets.Environment.TILES_SEWERS;}
     @Override public String waterTex(){return Assets.Environment.WATER_SEWERS;}
     @Override public void playLevelMusic(){com.shatteredpixel.shatteredpixeldungeon.content.RegionMusic.play("rat_city",false);}
+    /** Shared houses/bridges rotation, without shops or quest state. */
+    protected ArrayList<Room> expeditionStandardRooms(){
+        ArrayList<Room> rooms=new ArrayList<>();
+        for(int i=0;i<DifficultyAPI.count(12);i++)rooms.add(i%4==0?new ChasmBridgeRoom():i%4==1?new PillarsRoom():i%4==2?new CellBlockRoom():new EmptyRoom());
+        return rooms;
+    }
     @Override protected ArrayList<Room> initRooms(){
         ArrayList<Room> result=new ArrayList<>();
         result.add(roomEntrance=new EntranceRoom()); result.add(roomExit=new ExitRoom());
-        // Enclosed houses, cover and bridges. All are real StandardRooms.
-        for(int i=0;i<DifficultyAPI.count(12);i++) {
-            StandardRoom room=i%4==0?new ChasmBridgeRoom():i%4==1?new PillarsRoom():i%4==2?new CellBlockRoom():new EmptyRoom();
-            result.add(room);
-        }
+        result.addAll(expeditionStandardRooms());
         if(Dungeon.shopOnLevel()) result.add(new RatShopRoom());
         // Keep regional pools independent of the vanilla run-wide weak-floor/pit scheduler.
         if(Dungeon.depth==8) {

@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.shatteredpixel.shatteredpixeldungeon.routes.RouteGame;
+import com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
@@ -89,6 +90,7 @@ public class InterlevelScene extends PixelScene {
 	public static int returnDepth;
 	public static int returnBranch;
 	public static int returnPos;
+    public static boolean futharkRandomArrival;
 
 	public static boolean fallIntoPit;
 	
@@ -170,7 +172,7 @@ public class InterlevelScene extends PixelScene {
 		}
 
 		//flush the texture cache whenever moving between regions, helps reduce memory load
-		int region = (int)Math.ceil(loadingDepth / 5f);
+		int region = (int)Math.ceil(RagnarokRoutes.base(loadingDepth) / 5f);
 		if (region != lastRegion){
 			TextureCache.clear();
 			TitleBackground.reset();
@@ -619,7 +621,7 @@ public class InterlevelScene extends PixelScene {
         loadingComplete = true;
         String custom = com.shatteredpixel.shatteredpixeldungeon.content.RegionIntroAPI.region(Dungeon.level);
         if (pendingRegionIntro != null) {
-            createStory(com.shatteredpixel.shatteredpixeldungeon.content.RegionIntroAPI.text(pendingRegionIntro), -1);
+            createStory(com.shatteredpixel.shatteredpixeldungeon.content.RegionIntroAPI.text(pendingRegionIntro), Document.INTROS.pageIdx("fork_"+pendingRegionIntro));
         } else if (custom == null && Dungeon.branch == 0 && nativeStoryCandidate) {
             int region = (Dungeon.depth + 4) / 5;
             if (region >= 1 && region <= 5) createStory(Document.INTROS.pageBody(region), region);
@@ -663,7 +665,8 @@ public class InterlevelScene extends PixelScene {
 				Dungeon.branch = trueBranch;
 			}
 
-			Level level = Dungeon.newLevel();
+			if(RagnarokRoutes.active()&&Dungeon.depth==1&&Dungeon.branch==0)Dungeon.depth=RagnarokRoutes.startingDepth();
+            Level level = Dungeon.newLevel();
 			Dungeon.switchLevel( level, -1 );
 		} else {
 			if (curTransition.forkRoute == null && curTransition.destBranch != Dungeon.branch && Dungeon.depth >= 16 && Dungeon.depth <= 20) {
@@ -672,12 +675,13 @@ public class InterlevelScene extends PixelScene {
 			} else {
 				Mob.holdAllies(Dungeon.level);
 			}
-			com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.depart(curTransition.destDepth,curTransition.destBranch);
+			com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.depart(RagnarokRoutes.destination(Dungeon.depth,Dungeon.branch,curTransition,false),RagnarokRoutes.destinationBranch(Dungeon.depth,Dungeon.branch,curTransition,false));
             Dungeon.saveAll();
 
 			Level level;
-			Dungeon.depth = curTransition.destDepth;
-			Dungeon.branch = curTransition.destBranch;
+			int originDepth=Dungeon.depth, originBranch=Dungeon.branch;
+            Dungeon.branch=RagnarokRoutes.destinationBranch(originDepth,originBranch,curTransition,false);
+            Dungeon.depth=RagnarokRoutes.destination(originDepth,originBranch,curTransition,false);
 
 			if (Dungeon.levelHasBeenGenerated(Dungeon.depth, Dungeon.branch)) {
 				level = Dungeon.loadLevel( GamesInProgress.curSlot );
@@ -685,7 +689,8 @@ public class InterlevelScene extends PixelScene {
 				level = Dungeon.newLevel();
 			}
 
-			LevelTransition destTransition = RouteGame.arrival(level, curTransition);
+			RagnarokRoutes.configure(level,originDepth,originBranch,curTransition,false);
+            LevelTransition destTransition = RouteGame.arrival(level, curTransition);
 			RouteGame.traversed(curTransition);
 			curTransition = null;
 			Dungeon.switchLevel( level, destTransition.cell() );
@@ -695,17 +700,17 @@ public class InterlevelScene extends PixelScene {
 
 	//TODO atm falling always just increments depth by 1, do we eventually want to roll it into the transition system?
 	private void fall() throws IOException {
-		if (Dungeon.branch >= 2 && !RouteGame.localFall() && RouteGame.floor(Dungeon.depth+1, Dungeon.branch) == null)
+		if (Dungeon.branch >= 2 && !RouteGame.localFall() && RouteGame.floor(RagnarokRoutes.below(Dungeon.depth,Dungeon.branch), Dungeon.branch) == null)
 			throw new IOException("No alternate fall destination");
 		
 		Mob.holdAllies( Dungeon.level );
 		
 		Buff.affect( Dungeon.hero, Chasm.Falling.class );
-		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.depart(RouteGame.localFall()?Dungeon.depth:Dungeon.depth+1,Dungeon.branch);
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.depart(RouteGame.localFall()?Dungeon.depth:RagnarokRoutes.below(Dungeon.depth,Dungeon.branch),Dungeon.branch);
         Dungeon.saveAll();
 
 		Level level;
-		if (!RouteGame.localFall()) Dungeon.depth++;
+		if (!RouteGame.localFall()) Dungeon.depth=RagnarokRoutes.below(Dungeon.depth,Dungeon.branch);
 		if (Dungeon.levelHasBeenGenerated(Dungeon.depth, Dungeon.branch)) {
 			level = Dungeon.loadLevel( GamesInProgress.curSlot );
 		} else {
@@ -721,12 +726,13 @@ public class InterlevelScene extends PixelScene {
 		} else {
 			Mob.holdAllies(Dungeon.level);
 		}
-		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.depart(curTransition.destDepth,curTransition.destBranch);
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.depart(RagnarokRoutes.destination(Dungeon.depth,Dungeon.branch,curTransition,true),RagnarokRoutes.destinationBranch(Dungeon.depth,Dungeon.branch,curTransition,true));
         Dungeon.saveAll();
 
 		Level level;
-		Dungeon.depth = curTransition.destDepth;
-		Dungeon.branch = curTransition.destBranch;
+		int originDepth=Dungeon.depth, originBranch=Dungeon.branch;
+            Dungeon.branch=RagnarokRoutes.destinationBranch(originDepth,originBranch,curTransition,true);
+            Dungeon.depth=RagnarokRoutes.destination(originDepth,originBranch,curTransition,true);
 
 		if (Dungeon.levelHasBeenGenerated(Dungeon.depth, Dungeon.branch)) {
 			level = Dungeon.loadLevel( GamesInProgress.curSlot );
@@ -734,7 +740,8 @@ public class InterlevelScene extends PixelScene {
 			level = Dungeon.newLevel();
 		}
 
-		LevelTransition destTransition = RouteGame.arrival(level, curTransition);
+		RagnarokRoutes.configure(level,originDepth,originBranch,curTransition,true);
+            LevelTransition destTransition = RouteGame.arrival(level, curTransition);
 		RouteGame.traversed(curTransition);
 		curTransition = null;
 		Dungeon.switchLevel( level, destTransition.cell() );
@@ -754,7 +761,11 @@ public class InterlevelScene extends PixelScene {
 			level = Dungeon.newLevel();
 		}
 
-		Dungeon.switchLevel( level, returnPos );
+		boolean runeTravel=futharkRandomArrival;
+        int arrival=runeTravel?com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkTravel.arrival(level):returnPos;
+        futharkRandomArrival=false;
+        if(arrival<0&&level.getTransition(null)==null)arrival=com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkTravel.arrival(level);
+        Dungeon.switchLevel(level,arrival);
 	}
 	
 	private void restore() throws IOException {

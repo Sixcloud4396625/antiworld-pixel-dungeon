@@ -46,7 +46,11 @@ public enum Document {
 	CITY_WARLOCK(ItemSpriteSheet.CITY_PAGE, true),
 	HALLS_KING(ItemSpriteSheet.HALLS_PAGE, true),
 	JPM_ENGINEER(ItemSpriteSheet.CAVES_PAGE, true),
-    JDOLLAR_STANDARD(ItemSpriteSheet.CITY_PAGE, true);
+    JDOLLAR_STANDARD(ItemSpriteSheet.CITY_PAGE, true),
+    LANG_PRIMER(ItemSpriteSheet.SEWER_PAGE,true), LANG_GRAMMAR(ItemSpriteSheet.PRISON_PAGE,true),
+    LANG_PHONETICS(ItemSpriteSheet.CAVES_PAGE,true), LANG_DICTIONARY(ItemSpriteSheet.CITY_PAGE,true),
+    LANG_LITERATURE(ItemSpriteSheet.HALLS_PAGE,true), ANCIENT_INSCRIPTIONS(ItemSpriteSheet.PROPHECY_TABLET,true),
+    ANCIENT_RESEARCH(ItemSpriteSheet.PROPHECY_NOTE,true), ANCIENT_MARGINALIA(ItemSpriteSheet.PROPHECY_NOTE,true);
 	
 	Document( int sprite, boolean lore ){
 		pageIcon = null;
@@ -136,6 +140,7 @@ public enum Document {
 
 	public boolean readPage( String page ) {
         if (com.shatteredpixel.shatteredpixeldungeon.Dungeon.debugRun) return false;
+        if (AncientDocuments.technical(this) && !isPageFound(page)) return false;
 		if (pagesStates.containsKey(page)){
 			pagesStates.put(page, READ);
 			Journal.saveNeeded = true;
@@ -234,7 +239,8 @@ public enum Document {
 	}
 	
 	public String pageTitle( String page ){
-		return Messages.get( this, name() + "." + page + ".title");
+		if (AncientDocuments.record(this)) return AncientDocuments.recordTitle(Integer.parseInt(page.substring(7)));
+        return Messages.get( this, name() + "." + page + ".title");
 	}
 	
 	public String pageTitle( int pageIdx ){
@@ -242,7 +248,9 @@ public enum Document {
 	}
 	
 	public String pageBody( String page ){
-		return Messages.get( this, name() + "." + page + ".body");
+		if (this==INTROS && page.startsWith("fork_")) return com.shatteredpixel.shatteredpixeldungeon.content.RegionIntroAPI.text(page.substring(5));
+        if (AncientDocuments.book(this)||AncientDocuments.record(this)||this==ANCIENT_MARGINALIA) return AncientDocuments.body(this,page);
+        return Messages.get( this, name() + "." + page + ".body");
 	}
 	
 	public String pageBody( int pageIdx ){
@@ -299,6 +307,7 @@ public enum Document {
 		INTROS.pagesStates.put("Caves",                         debug ? READ : NOT_FOUND);
 		INTROS.pagesStates.put("City",                          debug ? READ : NOT_FOUND);
 		INTROS.pagesStates.put("Halls",                         debug ? READ : NOT_FOUND);
+        for(String id:com.shatteredpixel.shatteredpixeldungeon.content.RegionIntroAPI.ids()) INTROS.pagesStates.put("fork_"+id,NOT_FOUND);
 
 		SEWERS_GUARD.pagesStates.put("new_position",            debug ? READ : NOT_FOUND);
 		SEWERS_GUARD.pagesStates.put("dangerous",               debug ? READ : NOT_FOUND);
@@ -341,6 +350,8 @@ public enum Document {
         for (String page : new String[]{"intro","io","objects","expressions","control","components","compiler","security"}) {
             JDOLLAR_STANDARD.pagesStates.put(page, NOT_FOUND);
         }
+        for(String[] p:AncientDocuments.PAGES) Document.valueOf(p[0]).pagesStates.put(p[1],NOT_FOUND);
+        for(int i=0;i<68;i++)AncientDocuments.recordDocument(i).pagesStates.put(AncientDocuments.recordKey(i),NOT_FOUND);
 
 	}
 	

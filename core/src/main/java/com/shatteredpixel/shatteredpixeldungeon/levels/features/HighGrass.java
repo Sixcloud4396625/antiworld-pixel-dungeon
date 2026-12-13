@@ -31,7 +31,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -45,6 +44,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.Random;
+import com.watabou.noosa.particles.Emitter;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.utils.PointF;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 
 public class HighGrass {
 	
@@ -52,18 +56,31 @@ public class HighGrass {
 	//yes this is a bit ugly, oh well.
 	private static boolean freezeTrample = false;
 
-	public static void trample( Level level, int pos ) {
+	public static void trample( Level level, int pos ) { trample(level,pos,false); }
+
+    public static void trampleFrozen(Level level,int pos){ trample(level,pos,true); }
+
+    private static void dropLoot(Level level,Item item,int pos){
+        Heap heap=level.drop(item,pos);
+        if(heap!=null&&heap.sprite!=null)heap.sprite.drop();
+    }
+
+    private static void trample(Level level,int pos,boolean frozen){
+        if(freezeTrample||level==null||pos<0||pos>=level.length())return;
+        if(frozen&&level.map[pos]!=Terrain.STASIS_GRASS)return;
+        if(!frozen&&level.map[pos]!=Terrain.HIGH_GRASS&&level.map[pos]!=Terrain.FURROWED_GRASS)return;
+        // Level.drop can call pressCell recursively. Lock the entire operation and release even on failure.
+        freezeTrample=true;
+        try {
 		
-		if (freezeTrample) return;
+		Char ch = level==Dungeon.level?Actor.findChar(pos):null;
 		
-		Char ch = Actor.findChar(pos);
-		
-		if (level.map[pos] == Terrain.FURROWED_GRASS){
+		if (!frozen && level.map[pos] == Terrain.FURROWED_GRASS){
 			if (ch instanceof Hero && ((Hero) ch).heroClass == HeroClass.HUNTRESS){
 				//Do nothing
 				freezeTrample = true;
 			} else {
-				Level.set(pos, Terrain.GRASS);
+				Level.set(pos, frozen?Terrain.FURROWED_GRASS:Terrain.GRASS, level);
 			}
 			
 		} else {
@@ -71,10 +88,10 @@ public class HighGrass {
 				if(((Hero) ch).hasTalent(Talent.BARKSKIN)){
 					Barkskin.conditionallyAppend(ch, (((Hero) ch).lvl* ((Hero) ch).pointsInTalent(Talent.BARKSKIN))/3, 1 );
 				}
-				Level.set(pos, Terrain.FURROWED_GRASS);
+				Level.set(pos, Terrain.FURROWED_GRASS, level);
 				freezeTrample = true;
 			} else {
-				Level.set(pos, Terrain.GRASS);
+				Level.set(pos, frozen?Terrain.FURROWED_GRASS:Terrain.GRASS, level);
 			}
 			
 			if(ch instanceof Hero)com.shatteredpixel.shatteredpixeldungeon.actors.hero.MechanicalHunterAPI.loot(level,pos,.25f);
@@ -111,7 +128,7 @@ public class HighGrass {
 
 						if (droppingBerry) {
 							dropped.countUp(1);
-							level.drop(com.shatteredpixel.shatteredpixeldungeon.content.TenguItems.berry(), pos).sprite.drop();
+							dropLoot(level,com.shatteredpixel.shatteredpixeldungeon.content.TenguItems.berry(),pos);
 						}
 					}
 
@@ -137,15 +154,20 @@ public class HighGrass {
 					lootChance /= 3;
 				}
 
-				if (Random.Float() < lootChance) {
-					if (Random.Float() < PetrifiedSeed.stoneInsteadOfSeedChance()) {
-						level.drop(Generator.randomUsingDefaults(Generator.Category.STONE), pos).sprite.drop();
+				double seedFactor=com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfNature.factor(Dungeon.hero);
+                double stoneChance=PetrifiedSeed.stoneInsteadOfSeedChance();
+                double stoneWeight=lootChance*stoneChance;
+                double seedWeight=Math.min(1-stoneWeight,lootChance*(1-stoneChance)*seedFactor);
+                float adjusted=(float)(stoneWeight+seedWeight);
+                if (Random.Float() < adjusted) {
+                    if (Random.Float() < (seedFactor==1?stoneChance:stoneWeight/Math.max(.000001,adjusted))) {
+						dropLoot(level,Generator.randomUsingDefaults(Generator.Category.STONE),pos);
 					} else {
-						level.drop(Generator.random(Generator.Category.SEED), pos).sprite.drop();
+						dropLoot(level,Generator.random(Generator.Category.SEED),pos);
 					}
                 } else if(ch==Dungeon.hero&&com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.isMage(Dungeon.hero)
                     &&Random.Float()<Math.min(1f,lootChance*(1-PetrifiedSeed.stoneInsteadOfSeedChance())/Math.max(.001f,1-lootChance))){
-                    level.drop(Generator.random(Generator.Category.SEED),pos).sprite.drop();
+                    dropLoot(level,Generator.random(Generator.Category.SEED),pos);
                 }
 				
 				// Dew, scales from 1/6 to 1/4
@@ -157,7 +179,7 @@ public class HighGrass {
 				}
 
 				if (Random.Float() < lootChance) {
-					level.drop(new Dewdrop(), pos).sprite.drop();
+					dropLoot(level,new Dewdrop(),pos);
 				}
 			}
 
@@ -167,13 +189,12 @@ public class HighGrass {
 			
 		}
 		
-		freezeTrample = false;
-		
-		if (ShatteredPixelDungeon.scene() instanceof GameScene) {
-			GameScene.updateMap(pos);
-			
-			CellEmitter.get(pos).burst(LeafParticle.LEVEL_SPECIFIC, 4);
-			if (Dungeon.level.heroFOV[pos]) Dungeon.observe();
-		}
-	}
+        } finally { freezeTrample=false; }
+        if (level==Dungeon.level && ShatteredPixelDungeon.scene() instanceof GameScene) {
+            GameScene.updateMap(pos);
+            Emitter emitter=GameScene.emitter();
+            if(emitter!=null){PointF p=DungeonTilemap.tileToWorld(pos);emitter.pos(p.x,p.y,DungeonTilemap.SIZE,DungeonTilemap.SIZE);emitter.burst(LeafParticle.LEVEL_SPECIFIC,4);}
+            if(level.heroFOV!=null&&pos<level.heroFOV.length&&level.heroFOV[pos])Dungeon.observe();
+        }
+    }
 }

@@ -22,15 +22,19 @@ public class PrismShard extends Artifact {
     double direction=GnomeOpticsRules.angle(h.pos,p,Dungeon.level.width());
     if(!beam&&!GnomeOptics.place(Dungeon.level,p,false,direction+180,TaintedMageAPI.isJeweler(h)?-1:10,true,h.pos,h.pos)){GLog.w(Messages.get(PrismShard.this,"blocked"));return;}
     charge--;int damage=GnomeOptics.fire(h.pos,direction,false,4+level()/2,PrismShard.this);exp+=damage;
-    while(level()<levelCap&&exp>=12+8*level()){exp-=12+8*level();upgrade();}
+    while(canGainLevel()&&exp>=com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(12, 8, level())){exp-=com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(12, 8, level());upgrade();}
     TaintedMageAPI.artifactUsed(h);Invisibility.dispel();updateQuickslot();h.spendAndNext(1f);
    }
    public String prompt(){return Messages.get(PrismShard.this,"prompt");}
   });
  }
- @Override public PrismShard upgrade(){if(level()<levelCap){super.upgrade();chargeCap=4+level();}return this;}
- @Override public void restoreFromBundle(Bundle b){super.restoreFromBundle(b);chargeCap=4+level();}
+ @Override public PrismShard upgrade(){if(canGainLevel()){super.upgrade();chargeCap=com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(4L+level());}return this;}
+ @Override public void restoreFromBundle(Bundle b){super.restoreFromBundle(b);chargeCap=com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(4L+level());}
  @Override protected ArtifactBuff passiveBuff(){return new Recharge();}
  @Override public void charge(Hero h,float amount){if(curseDisablesEffect()||h.buff(MagicImmune.class)!=null)return;partialCharge+=Math.max(0,amount);while(partialCharge>=1&&charge<chargeCap){partialCharge--;gainNativeCharge();}if(charge>=chargeCap)partialCharge=0;updateQuickslot();}
  public class Recharge extends ArtifactBuff { @Override public boolean act(){if(target instanceof Hero)PrismShard.this.charge((Hero)target,Artifact.rechargeSpeedMultiplier(target)/25f);spend(TICK);return true;} }
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(4L + level());
+    }
 }

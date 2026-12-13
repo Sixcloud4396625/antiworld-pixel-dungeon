@@ -3,7 +3,7 @@
 from pathlib import Path
 from collections import defaultdict
 import argparse,json,re,sys
-AS=Path(__file__).resolve().parents[2]/'core/src/main/assets/apd/language'
+AS=Path(__file__).resolve().parents[2]/'tools/languages/data'
 SNAPS=tuple(f'L{i}_{y}' for y in (2700,3980) for i in (1,2,3))
 DIGITS='sTwᛒᛟςΩ𐍕𐡟F'
 TOKENS=re.compile(fr'᛬[{DIGITS}]+᛬|᛭᛫|᛫᛭|᛭᛬|᛬᛭|᛬᛫|᛫᛬(?![{DIGITS}]+᛬)|᛭᛭|᛬᛬|[^\s᛫᛬᛭]+|[᛫᛬᛭]')

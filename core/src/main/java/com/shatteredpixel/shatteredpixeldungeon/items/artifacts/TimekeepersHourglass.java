@@ -197,8 +197,7 @@ public class TimekeepersHourglass extends Artifact {
 		chargeCap+= 1;
 
 		//for artifact transmutation.
-		while (level()+1 > sandBags)
-			sandBags ++;
+		if (!com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) sandBags = Math.max(sandBags, level()+1);
 
 		return super.upgrade();
 	}
@@ -209,7 +208,7 @@ public class TimekeepersHourglass extends Artifact {
 
 		if (isEquipped( Dungeon.hero )){
 			if (!curseDisablesEffect()) {
-				if (level() < levelCap )
+				if (canGainLevel() )
 					desc += "\n\n" + Messages.get(this, "desc_hint");
 
 			} else
@@ -258,7 +257,7 @@ public class TimekeepersHourglass extends Artifact {
 					&& target.buff(MagicImmune.class) == null
 					&& Regeneration.regenOn()) {
 				//90 turns to charge at full, 60 turns to charge at 0/10
-				float chargeGain = 1 / (90f - (chargeCap - charge)*3f);
+				float chargeGain = 1 / com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.delay(90f - (chargeCap - charge)*3f);
 				chargeGain *= rechargeSpeedMultiplier(target);
 				partialCharge += chargeGain;
 
@@ -513,7 +512,7 @@ public class TimekeepersHourglass extends Artifact {
 				hourglass.upgrade();
 				Catalog.countUses(hourglass.getClass(), 2);
 				Sample.INSTANCE.play( Assets.Sounds.DEWDROP );
-				if (hourglass.level() == hourglass.levelCap)
+				if (!hourglass.canGainLevel())
 					GLog.p( Messages.get(this, "maxlevel") );
 				else
 					GLog.i( Messages.get(this, "levelup") );
@@ -543,4 +542,8 @@ public class TimekeepersHourglass extends Artifact {
 	}
 
 
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(5L + level());
+    }
 }

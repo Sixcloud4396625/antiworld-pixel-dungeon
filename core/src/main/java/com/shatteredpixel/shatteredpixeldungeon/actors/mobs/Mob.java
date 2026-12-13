@@ -147,13 +147,15 @@ public abstract class Mob extends Char {
 
 	protected static final float TIME_TO_WAKE_UP = 1f;
 
-	protected boolean firstAdded = true;
+	public int ragnarokTurns, ragnarokUntil, ragnarokOwner=-1;
+    public boolean ragnarokSpecial;
+    protected boolean firstAdded = true;
 	protected void onAdd(){
 		if (firstAdded) {
 			//modify health for ascension challenge if applicable, only on first add
 			float percent = HP / (float) HT;
-			HT = Math.round(HT * AscensionChallenge.statModifier(this) * DifficultyAPI.factor(this));
-			HP = Math.round(HT * percent);
+			HT = Math.max(1,Math.round(HT * AscensionChallenge.statModifier(this) * DifficultyAPI.health(this)));
+			HP = Math.max(1,Math.round(HT * percent));
 			firstAdded = false;
 		}
 	}
@@ -178,6 +180,7 @@ public abstract class Mob extends Char {
 		
 		super.storeInBundle( bundle );
         bundle.put("infinity_applied",infinityApplied);
+        bundle.put("rag_turns",ragnarokTurns);bundle.put("rag_until",ragnarokUntil);bundle.put("rag_owner",ragnarokOwner);bundle.put("rag_special",ragnarokSpecial);
         bundle.put("apdSummonedAlly",summonedAlly);
 
 		if (state == SLEEPING) {
@@ -218,6 +221,7 @@ public abstract class Mob extends Char {
 		
 		super.restoreFromBundle( bundle );
         infinityApplied=bundle.getInt("infinity_applied");
+        ragnarokTurns=bundle.getInt("rag_turns");ragnarokUntil=bundle.getInt("rag_until");ragnarokOwner=bundle.contains("rag_owner")?bundle.getInt("rag_owner"):-1;ragnarokSpecial=bundle.getBoolean("rag_special");
         if(bundle.getBoolean("apdSummonedAlly"))makeSummonedAlly();
 
 		if (bundle.getBoolean(USING_STEALTH)) {
@@ -597,7 +601,8 @@ public abstract class Mob extends Char {
 	}
 	
 	protected boolean canAttack( Char enemy ) {
-		if (Dungeon.level.adjacent( pos, enemy.pos )){
+		if (enemy instanceof Hero && com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus((Hero)enemy)>0 && com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.reach(this,enemy)<=1)return true;
+        if (Dungeon.level.adjacent( pos, enemy.pos )){
 			return true;
 		}
 		for (ChampionEnemy buff : buffs(ChampionEnemy.class)){
@@ -1026,12 +1031,12 @@ public abstract class Mob extends Char {
 				Statistics.enemiesSlain++;
 				Badges.validateMonstersSlain();
 				Statistics.qualifiedForNoKilling = false;
-				Bestiary.setSeen(getClass());
+				com.shatteredpixel.shatteredpixeldungeon.journal.ForkJournal.observe(this);
 				Bestiary.countEncounter(getClass());
 
 				AscensionChallenge.processEnemyKill(this);
 				
-				int exp = Dungeon.hero.lvl <= maxLvl ? EXP : 0;
+				int exp = Dungeon.hero.lvl <= maxLvl || (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() && maxLvl>0) ? EXP : 0;
 
 				//during ascent, under-levelled enemies grant 10 xp each until level 30
 				// after this enemy kills which reduce the amulet curse still grant 10 effective xp
@@ -1152,12 +1157,14 @@ public abstract class Mob extends Char {
 		}
 
 		dropBonus += ShardOfOblivion.lootChanceMultiplier()-1f;
+        if(loot==Generator.Category.SEED || loot instanceof com.shatteredpixel.shatteredpixeldungeon.plants.Plant.Seed) dropBonus *= (float)com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfNature.factor(Dungeon.hero);
 
-		return lootChance * dropBonus * com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.loot(this) * (crownBladeKill ? com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.CrownRules.BLADE_LOOT_FACTOR : 1f);
+		if(loot==com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat.class || loot instanceof com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat)dropBonus*=com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.meatDrop();
+        return lootChance * dropBonus * com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.loot(this) * (crownBladeKill ? com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.CrownRules.BLADE_LOOT_FACTOR : 1f);
 	}
 	
 	public void rollToDropLoot(){
-		if (Dungeon.hero.lvl > maxLvl + 2) return;
+		if (Dungeon.hero.lvl > maxLvl + 2 && !com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) return;
 
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);
 		if (stolen == null || !stolen.itemWasStolen()) {

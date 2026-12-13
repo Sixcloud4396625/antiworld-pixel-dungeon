@@ -174,7 +174,8 @@ import java.util.LinkedHashMap;
 public enum Bestiary {
 
 	REGIONAL,
-	BOSSES,
+    NORMAL_ONLY,HARD_ONLY,
+	BOSSES,MINIBOSSES,
 	UNIVERSAL,
 	RARE,
 	QUEST,
@@ -301,7 +302,16 @@ public enum Bestiary {
 		classConversions.put(YogDzewa.YogScorpio.class,         Scorpio.class);
 	}
 
-	public static boolean isSeen(Class<?> cls){
+	public static void move(Bestiary destination,Class<?> c){
+        if(destination.seen.containsKey(c))return;
+        for(Bestiary old:values())if(old.seen.containsKey(c)){
+            boolean found=old.seen.remove(c);int count=old.encounterCount.remove(c);
+            destination.seen.put(c,found);destination.encounterCount.put(c,count);return;
+        }
+        destination.addEntities(c);
+    }
+    public static Class<?> canonical(Class<?> cls){return classConversions.containsKey(cls)?classConversions.get(cls):cls;}
+    public static boolean isSeen(Class<?> cls){
 		for (Bestiary cat : values()) {
 			if (cat.seen.containsKey(cls)) {
 				return cat.seen.get(cls);
@@ -315,7 +325,8 @@ public enum Bestiary {
 		if (classConversions.containsKey(cls)){
 			cls = classConversions.get(cls);
 		}
-		for (Bestiary cat : values()) {
+		ForkJournal.ensureEntity(cls);
+        for (Bestiary cat : values()) {
 			if (cat.seen.containsKey(cls) && !cat.seen.get(cls)) {
 				cat.seen.put(cls, true);
 				Journal.saveNeeded = true;
@@ -348,7 +359,8 @@ public enum Bestiary {
 		if (classConversions.containsKey(cls)){
 			cls = classConversions.get(cls);
 		}
-		for (Bestiary cat : values()) {
+		ForkJournal.ensureEntity(cls);
+        for (Bestiary cat : values()) {
 			if (cat.encounterCount.containsKey(cls) && cat.encounterCount.get(cls) != Integer.MAX_VALUE){
 				cat.encounterCount.put(cls, cat.encounterCount.get(cls)+encounters);
 				if (cat.encounterCount.get(cls) < -1_000_000_000){ //to catch cases of overflow
@@ -359,7 +371,8 @@ public enum Bestiary {
 		}
 	}
 
-	private static final String BESTIARY_CLASSES    = "bestiary_classes";
+	private static final String BESTIARY_GROUPS = "bestiary_groups";
+    private static final String BESTIARY_CLASSES    = "bestiary_classes";
 	private static final String BESTIARY_SEEN       = "bestiary_seen";
 	private static final String BESTIARY_ENCOUNTERS = "bestiary_encounters";
 
@@ -368,6 +381,7 @@ public enum Bestiary {
 		ArrayList<Class<?>> classes = new ArrayList<>();
 		ArrayList<Boolean> seen = new ArrayList<>();
 		ArrayList<Integer> encounters = new ArrayList<>();
+        ArrayList<String> groups = new ArrayList<>();
 
 		for (Bestiary cat : values()) {
 			for (Class<?> entity : cat.entities()) {
@@ -375,6 +389,7 @@ public enum Bestiary {
 					classes.add(entity);
 					seen.add(cat.seen.get(entity));
 					encounters.add(cat.encounterCount.get(entity));
+                    groups.add(cat.name());
 				}
 			}
 		}
@@ -392,6 +407,7 @@ public enum Bestiary {
 		bundle.put( BESTIARY_CLASSES, storeCls );
 		bundle.put( BESTIARY_SEEN, storeSeen );
 		bundle.put( BESTIARY_ENCOUNTERS, storeEncounters );
+        bundle.put(BESTIARY_GROUPS,groups.toArray(new String[0]));
 
 	}
 
@@ -403,8 +419,14 @@ public enum Bestiary {
 			Class<?>[] classes = bundle.getClassArray(BESTIARY_CLASSES);
 			boolean[] seen = bundle.getBooleanArray(BESTIARY_SEEN);
 			int[] encounters = bundle.getIntArray(BESTIARY_ENCOUNTERS);
+            String[] groups=bundle.contains(BESTIARY_GROUPS)?bundle.getStringArray(BESTIARY_GROUPS):new String[0];
 
 			for (int i = 0; i < classes.length; i++){
+                boolean known=false;for(Bestiary cat:values())if(cat.seen.containsKey(classes[i])){known=true;break;}
+                ForkJournal.ensureEntity(classes[i]);
+                if(!known&&groups!=null&&i<groups.length&&classes[i]!=null)try{
+                    for(Bestiary cat:values())if(cat.seen.containsKey(classes[i])){move(valueOf(groups[i]),classes[i]);break;}
+                }catch(IllegalArgumentException ignored){}
 				for (Bestiary cat : values()){
 					if (cat.seen.containsKey(classes[i])){
 						cat.seen.put(classes[i], seen[i]);

@@ -154,6 +154,7 @@ public class Bomb extends Item {
 		Sample.INSTANCE.play( Assets.Sounds.BLAST );
 
 		if (explodesDestructively()) {
+            com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.blast(Dungeon.hero,cell,explosionRange());
 
 			ArrayList<Integer> affectedCells = new ArrayList<>();
 			ArrayList<Char> affectedChars = new ArrayList<>();

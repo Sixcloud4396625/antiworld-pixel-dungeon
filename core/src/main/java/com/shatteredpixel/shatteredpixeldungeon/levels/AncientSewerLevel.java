@@ -25,7 +25,7 @@ public class AncientSewerLevel extends Level {
     @Override public String waterTex(){return Assets.Environment.WATER_SEWERS;}
     @Override public void playLevelMusic(){com.watabou.noosa.audio.Music.INSTANCE.play(locked?Assets.Music.SEWERS_BOSS:Assets.Music.SEWERS_TENSE,true);}
     @Override protected boolean build(){
-        layout=AncientSewerLayout.make(Random.Long(),arena());setSize(layout.width,layout.height);
+        layout=AncientSewerLayout.make(Random.Long(),arena(),com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active());setSize(layout.width,layout.height);
         int[] convert={Terrain.WALL,Terrain.EMPTY,Terrain.ANCIENT_BANK_H,Terrain.ANCIENT_BANK_V,Terrain.ANCIENT_WALKWAY,Terrain.STASIS_WATER,Terrain.STASIS_WATER_WILD,Terrain.STASIS_SLUDGE,Terrain.STASIS_SLUDGE_WILD};
         for(int c=0;c<length();c++)map[c]=convert[layout.cells[c]];
         map[layout.entry]=Terrain.ENTRANCE;map[layout.exit]=Terrain.EXIT;
@@ -48,7 +48,8 @@ public class AncientSewerLevel extends Level {
         ArrayList<Item> stock=new ArrayList<>(itemsToSpawn);itemsToSpawn.clear();
         stock.add(new Food());if(Dungeon.depth==11||Dungeon.depth==13)stock.add(new PotionOfStrength());
         if(Dungeon.depth!=14&&!Dungeon.isChallenged(Challenges.NO_SCROLLS))stock.add(new ScrollOfUpgrade());
-        for(int i=0;i<5;i++)stock.add(Generator.random());
+        for(int i=0;i<(DifficultyAPI.ragnarok()?15:5);i++)stock.add(Generator.random());
+        if(DifficultyAPI.ragnarok())for(Item item:stock)if((item instanceof PotionOfStrength||item instanceof ScrollOfUpgrade)&&item.quantity()==1)item.quantity(6);
         ArrayList<Integer> list=free(false);Random.shuffle(list);
         for(Item item:stock)if(item!=null&&!list.isEmpty())drop(item,list.remove(list.size()-1));
     }

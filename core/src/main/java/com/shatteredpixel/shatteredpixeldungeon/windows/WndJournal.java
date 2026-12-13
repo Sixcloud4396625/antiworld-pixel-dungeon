@@ -590,7 +590,7 @@ public class WndJournal extends WndTabbed {
 	public static class CatalogTab extends Component{
 		
 		private RedButton[] itemButtons;
-		private static final int NUM_BUTTONS = 4;
+		private static final int NUM_BUTTONS = 5;
 
 		public static int currentItemIdx   = 0;
 		private static float[] scrollPositions = new float[NUM_BUTTONS];
@@ -600,6 +600,7 @@ public class WndJournal extends WndTabbed {
 		private static final int CONSUM_IDX = 1;
 		private static final int BESTIARY_IDX = 2;
 		private static final int LORE_IDX = 3;
+        public static final int DOCUMENTS_IDX = 4;
 
 		private ScrollingGridPane grid;
 		
@@ -620,7 +621,8 @@ public class WndJournal extends WndTabbed {
 			itemButtons[EQUIP_IDX].icon(new ItemSprite(ItemSpriteSheet.WEAPON_HOLDER));
 			itemButtons[CONSUM_IDX].icon(new ItemSprite(ItemSpriteSheet.POTION_HOLDER));
 			itemButtons[BESTIARY_IDX].icon(new ItemSprite(ItemSpriteSheet.MOB_HOLDER));
-			itemButtons[LORE_IDX].icon(new ItemSprite(ItemSpriteSheet.DOCUMENT_HOLDER));
+			itemButtons[LORE_IDX].icon(Icons.get(Icons.STAIRS));
+            itemButtons[DOCUMENTS_IDX].icon(new ItemSprite(ItemSpriteSheet.DOCUMENT_HOLDER));
 
 			grid = new ScrollingGridPane(){
 				@Override
@@ -677,7 +679,7 @@ public class WndJournal extends WndTabbed {
 
 				for (Catalog catalog : Catalog.equipmentCatalogs){
 					grid.addHeader("_" + Messages.titleCase(catalog.title()) + "_ (" + catalog.totalSeen() + "/" + catalog.totalItems() + "):");
-					addGridItems(grid, catalog.items());
+					addEquipmentGroups(grid,catalog);
 				}
 
 			} else if (currentItemIdx == CONSUM_IDX){
@@ -705,14 +707,14 @@ public class WndJournal extends WndTabbed {
 
 				for (Bestiary bestiary : Bestiary.values()){
 					grid.addHeader("_" + Messages.titleCase(bestiary.title()) + "_ (" + bestiary.totalSeen() + "/" + bestiary.totalEntities() + "):");
-					addGridEntities(grid, bestiary.entities());
+					addBestiaryGroups(grid,bestiary);
 				}
 
 			} else {
 				int totalItems = 0;
 				int totalSeen = 0;
 				for (Document doc : Document.values()){
-					if (!doc.isLoreDoc()){
+					if (!doc.isLoreDoc() || com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.technical(doc)!=(currentItemIdx==DOCUMENTS_IDX)){
 						continue;
 					}
 					for (String page : doc.pageNames()){
@@ -722,22 +724,10 @@ public class WndJournal extends WndTabbed {
 						}
 					}
 				}
-				grid.addHeader("_" + Messages.get(this, "title_lore") + "_ (" + totalSeen + "/" + totalItems + ")", 9, true);
+				grid.addHeader("_" + Messages.get(this, currentItemIdx==DOCUMENTS_IDX?"title_documents":"title_lore") + "_ (" + totalSeen + "/" + totalItems + ")", 9, true);
 
 				for (Document doc : Document.values()){
-					if (!doc.isLoreDoc()){
-						continue;
-					}
-
-					for (String page : doc.pageNames()){
-						totalItems++;
-						if (doc.isPageFound(page)){
-							totalSeen++;
-						}
-					}
-				}
-				for (Document doc : Document.values()){
-					if (!doc.isLoreDoc()){
+					if (!doc.isLoreDoc() || com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.technical(doc)!=(currentItemIdx==DOCUMENTS_IDX)){
 						continue;
 					}
 					totalItems = totalSeen = 0;
@@ -764,7 +754,43 @@ public class WndJournal extends WndTabbed {
 		
 	}
 
-	//also includes item-like things such as enchantments, glyphs, curses.
+    private static void addEquipmentGroups(ScrollingGridPane grid,Catalog c){
+        if(c!=Catalog.MELEE_WEAPONS&&c!=Catalog.THROWN_WEAPONS){addGridItems(grid,c.items());return;}
+        java.util.TreeMap<Integer,java.util.ArrayList<Class<?>>> tiers=new java.util.TreeMap<>();
+        for(Class<?> cls:c.items()){
+            Object item=Reflection.newInstance(cls);int tier=0;
+            if(item instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon)tier=((com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon)item).tier;
+            else if(item instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon)tier=((com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon)item).tier;
+            tiers.computeIfAbsent(tier,k->new java.util.ArrayList<>()).add(cls);
+        }
+        for(java.util.Map.Entry<Integer,java.util.ArrayList<Class<?>>> e:tiers.entrySet()){
+            grid.addHeader(e.getKey()>0?Messages.get(CatalogTab.class,"tier_label",e.getKey()):Messages.get(CatalogTab.class,"other_group"), 7, true);
+            addGridItems(grid,e.getValue());
+        }
+    }
+    private static void addBestiaryGroups(ScrollingGridPane grid,Bestiary b){
+        if (b == Bestiary.BOSSES || b == Bestiary.MINIBOSSES){
+            addGridEntities(grid, b.entities());
+            return;
+        }
+        if (b != Bestiary.REGIONAL && b != Bestiary.NORMAL_ONLY && b != Bestiary.HARD_ONLY && b != Bestiary.QUEST){
+            addGridEntities(grid, b.entities());
+            return;
+        }
+
+        java.util.LinkedHashMap<String,java.util.ArrayList<Class<?>>> groups=new java.util.LinkedHashMap<>();
+        for (Class<?> c : b.entities()){
+            groups.computeIfAbsent(com.shatteredpixel.shatteredpixeldungeon.journal.JournalClassification.branch(c),k->new java.util.ArrayList<>()).add(c);
+        }
+        for (java.util.Map.Entry<String,java.util.ArrayList<Class<?>>> e : groups.entrySet()){
+            String title = e.getKey().isEmpty()
+                    ? Messages.get(CatalogTab.class,"other_group")
+                    : com.shatteredpixel.shatteredpixeldungeon.journal.JournalClassification.branchTitle(e.getKey());
+            grid.addHeader(title, 7, true);
+            addGridEntities(grid,e.getValue());
+        }
+    }
+    //also includes item-like things such as enchantments, glyphs, curses.
 	private static void addGridItems( ScrollingGridPane grid, Collection<Class<?>> classes) {
 		for (Class<?> itemClass : classes) {
 
@@ -898,6 +924,26 @@ public class WndJournal extends WndTabbed {
 		}
 	}
 
+    /** Journal previews must work for standalone mobs, without an initialized level or role. */
+    private static CharSprite journalMobSprite(Mob mob) {
+        if (mob.spriteClass == null) {
+            System.err.println("[APD Journal] Missing spriteClass: " + mob.getClass().getName());
+            return null;
+        }
+        try {
+            CharSprite sprite = mob.sprite();
+            if (sprite != null) {
+                sprite.idle();
+                return sprite;
+            }
+            System.err.println("[APD Journal] Sprite creation returned null: " + mob.getClass().getName());
+        } catch (RuntimeException error) {
+            com.watabou.noosa.Game.reportException(new IllegalStateException(
+                    "Journal preview: " + mob.getClass().getName(), error));
+        }
+        return null;
+    }
+
 	private static void addGridEntities(ScrollingGridPane grid, Collection<Class<?>> classes) {
 		for (Class<?> entityCls : classes){
 
@@ -926,11 +972,9 @@ public class WndJournal extends WndTabbed {
 					}
 				}
 
-				CharSprite sprite = mob.sprite();
-                if(sprite==null)continue;
-				sprite.idle();
-
-				icon = new Image(sprite);
+                CharSprite sprite = journalMobSprite(mob);
+                // Keep the catalog entry and its discovery state even if its art cannot be created.
+                icon = sprite != null ? new Image(sprite) : Icons.WARNING.get();
 				if (seen) {
 					title = Messages.titleCase(mob.name());
 					desc = mob.description();
@@ -970,6 +1014,7 @@ public class WndJournal extends WndTabbed {
 			} else if (Trap.class.isAssignableFrom(entityCls)){
 
 				Trap trap = (Trap) Reflection.newInstance(entityCls);
+                if(trap==null)continue;
 				icon = TerrainFeaturesTilemap.getTrapVisual(trap);
 
 				if (seen) {
@@ -988,6 +1033,7 @@ public class WndJournal extends WndTabbed {
 			} else if (Plant.class.isAssignableFrom(entityCls)){
 
 				Plant plant = (Plant) Reflection.newInstance(entityCls);
+                if(plant==null)continue;
 				icon = TerrainFeaturesTilemap.getPlantVisual(plant);
 
 				if (seen) {
@@ -1013,12 +1059,8 @@ public class WndJournal extends WndTabbed {
 				public boolean onClick(float x, float y) {
 					if (inside(x, y)) {
 						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
-						Image image;
-						if (seen && finalMob != null){
-							image = finalMob.sprite();
-						} else {
-							image = new Image(icon);
-						}
+                        CharSprite preview = seen && finalMob != null ? journalMobSprite(finalMob) : null;
+                        Image image = preview != null ? preview : new Image(icon);
 
 						if (ShatteredPixelDungeon.scene() instanceof GameScene){
 							GameScene.show(new WndJournalItem(image, finalTitle, finalDesc));
@@ -1058,8 +1100,7 @@ public class WndJournal extends WndTabbed {
 						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						Image sprite = new Image(icon);
 						if (seen) {
-							Window reader = (doc == Document.JPM_ENGINEER || doc == Document.JDOLLAR_STANDARD) ? new WndJpmNote(doc,page)
-                                : new WndStory(sprite, doc.pageTitle(page), doc.pageBody(page));
+							Window reader = com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.reader(doc,page);
                             if (ShatteredPixelDungeon.scene() instanceof GameScene){
                                 GameScene.show(reader);
                             } else {

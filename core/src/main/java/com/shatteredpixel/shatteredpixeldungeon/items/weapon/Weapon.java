@@ -136,7 +136,7 @@ abstract public class Weapon extends KindOfWeapon {
 	
 	@Override
 	public int proc( Char attacker, Char defender, int damage ) {
-        if(attacker.buff(MagicImmune.class)==null)for(com.watabou.utils.Bundlable extra:new java.util.ArrayList<>(hereticEffects))if(extra instanceof Enchantment && extra.getClass()!=(enchantment==null?null:enchantment.getClass()) && defender.isAlive())damage=((Enchantment)extra).proc(this,attacker,defender,damage);
+        if(attacker.buff(MagicImmune.class)==null)for(com.watabou.utils.Bundlable extra:new java.util.ArrayList<>(hereticEffects))if(extra instanceof Enchantment && (((Enchantment)extra).curse() || extra.getClass()!=(enchantment==null?null:enchantment.getClass())) && defender.isAlive())damage=((Enchantment)extra).proc(this,attacker,defender,damage);
 
 		if (attacker.buff(MagicImmune.class) == null) {
 			Enchantment trinityEnchant = null;
@@ -389,16 +389,16 @@ abstract public class Weapon extends KindOfWeapon {
 		} else if (enchantment != null && !sanctified()) {
 			//chance to lose harden buff is 10/20/40/80/100% when upgrading from +6/7/8/9/10
 			if (enchantHardened){
-				if (level() >= 6 && Random.Float(10) < Math.pow(2, level()-6)){
+				if (level() >= 6 && Random.Float(10) < Math.min(10,Math.pow(2, level()-6))*(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?.75:1)){
 					enchantHardened = false;
 				}
 
 			//chance to remove curse is a static 33%
 			} else if (hasCurseEnchant()) {
-				if (!com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.preserve(this) && Random.Int(3) == 0) enchant(null);
+				if (!com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.preserve(this) && Random.Float() < (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?5f/12:1f/3)) enchant(null);
 
 			//otherwise chance to lose enchant is 10/20/40/80/100% when upgrading from +4/5/6/7/8
-			} else if (level() >= 4 && Random.Float(10) < Math.pow(2, level()-4)){
+			} else if (level() >= 4 && Random.Float(10) < Math.min(10,Math.pow(2, level()-4))*(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?.75:1)){
 				enchant(null);
 			}
 
@@ -413,6 +413,7 @@ abstract public class Weapon extends KindOfWeapon {
 		return super.upgrade();
 	}
 	
+    @Override public String desc(){return super.desc()+(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()?"\n\n"+com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokGearAPI.describe(this):"");}
 	@Override
 	public String name() {
 		if (isEquipped(Dungeon.hero) && !hasCurseEnchant() && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
@@ -445,10 +446,10 @@ abstract public class Weapon extends KindOfWeapon {
 			//30% chance to be cursed
 			//10% chance to be enchanted
 			float effectRoll = Random.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEpoch.factor(Dungeon.hero)) {
 				enchant(Enchantment.randomCurse());
 				setCursed(true);
-			} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier())){
+			} else if (effectRoll >= 1f - (0.1f * (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?1.25f:1f) * ParchmentScrap.enchantChanceMultiplier())){
 				enchant();
 			}
 
@@ -631,6 +632,7 @@ abstract public class Weapon extends KindOfWeapon {
 		@SuppressWarnings("unchecked")
 		public static Enchantment randomCommon( Class<? extends Enchantment> ... toIgnore ) {
 			ArrayList<Class<?>> enchants = new ArrayList<>(Arrays.asList(common));
+            if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard())enchants.add(com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Light.class);
 			enchants.removeAll(Arrays.asList(toIgnore));
 			if (enchants.isEmpty()) {
 				return random();
@@ -642,6 +644,7 @@ abstract public class Weapon extends KindOfWeapon {
 		@SuppressWarnings("unchecked")
 		public static Enchantment randomUncommon( Class<? extends Enchantment> ... toIgnore ) {
 			ArrayList<Class<?>> enchants = new ArrayList<>(Arrays.asList(uncommon));
+            if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok())enchants.add(com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Spiders.class);
 			enchants.removeAll(Arrays.asList(toIgnore));
 			if (enchants.isEmpty()) {
 				return random();
@@ -653,6 +656,7 @@ abstract public class Weapon extends KindOfWeapon {
 		@SuppressWarnings("unchecked")
 		public static Enchantment randomRare( Class<? extends Enchantment> ... toIgnore ) {
 			ArrayList<Class<?>> enchants = new ArrayList<>(Arrays.asList(rare));
+            if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok())enchants.add(com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.BloodRain.class);
             if(com.shatteredpixel.shatteredpixeldungeon.content.BarberUnlocks.open(HeroClass.DUELIST))enchants.add(com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Artistry.class);
 			enchants.removeAll(Arrays.asList(toIgnore));
 			if (enchants.isEmpty()) {

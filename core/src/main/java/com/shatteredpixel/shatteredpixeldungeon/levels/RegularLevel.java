@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
@@ -71,6 +72,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SacrificeRo
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.StatueRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.TreasuryRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.EntranceRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom;
@@ -164,6 +166,7 @@ public abstract class RegularLevel extends Level {
 			specials++;
 		}
 		SpecialRoom.initForFloor();
+        if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()&&!Dungeon.bossLevel()&&!(this instanceof MiningLevel)&&!(this instanceof VaultLevel)){for(int i=0;i<3;i++)initRooms.add(new TreasuryRoom());}
 		for (int i = 0; i < specials; i++) {
 			SpecialRoom s = SpecialRoom.createRoom();
 			if (s instanceof PitRoom) specials++;
@@ -208,7 +211,7 @@ public abstract class RegularLevel extends Level {
 	protected abstract Painter painter();
 	
 	protected int nTraps() {
-		return Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) );
+		return Random.NormalIntRange( 2, 3 + (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.roomDepth(Dungeon.depth)/5) );
 	}
 	
 	protected Class<?>[] trapClasses(){
@@ -417,9 +420,10 @@ public abstract class RegularLevel extends Level {
 			nItems += 2;
 		}
 		
-		nItems = com.shatteredpixel.shatteredpixeldungeon.content.CommanderRewards.loot(DifficultyAPI.count(nItems));
+		nItems = com.shatteredpixel.shatteredpixeldungeon.content.CommanderRewards.loot(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()?nItems*3:DifficultyAPI.count(nItems));
         {Item card=com.shatteredpixel.shatteredpixeldungeon.content.CommanderRewards.randomCard();if(card!=null)addItemToSpawn(card);}
         {Item limerick=com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulationIII.randomLimerick();if(limerick!=null)addItemToSpawn(limerick);}
+        nItems=Math.round(nItems*com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.loot());
         for (int i=0; i < nItems; i++) {
 
 			Item toDrop = com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MeatCube.replace(Generator.random());
@@ -491,8 +495,16 @@ public abstract class RegularLevel extends Level {
             if(extra==null)extra=com.shatteredpixel.shatteredpixeldungeon.content.BarberUnlocks.key();
             extra.depth=Dungeon.depth;extra.branch=Dungeon.branch;addItemToSpawn(extra);
         }
+        if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()&&!Dungeon.bossLevel()){
+            int locked=0;for(Heap h:heaps.valueList())if(h.type==Heap.Type.LOCKED_CHEST)locked++;
+            for(int n=locked;n<4;n++){int cell=randomDropCell();if(cell<0)break;Item reward=Generator.random();if(reward==null)reward=new Gold();drop(reward,cell).type=Heap.Type.LOCKED_CHEST;addItemToSpawn(new GoldenKey(Dungeon.depth,Dungeon.branch));}
+            // Temporary native-layout placement: exactly one station on the first ordinary floor of each region.
+            var current=com.shatteredpixel.shatteredpixeldungeon.routes.RouteGame.currentFloor();
+            if(current!=null){boolean first=true;for(var floor:com.shatteredpixel.shatteredpixeldungeon.routes.RouteGame.floors())if(floor.region.equals(current.region)&&floor.address.branch==Dungeon.branch&&!floor.boss&&floor.address.depth<Dungeon.depth){first=false;break;}
+                if(first&&!com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active()){int cell=randomDropCell();if(cell>=0){com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Grindstone station=new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Grindstone();station.pos=cell;mobs.add(station);}}}
+        }
         for (Item item : itemsToSpawn) {
-			int cell = randomDropCell();
+            int cell = randomDropCell();
 			if (item instanceof TrinketCatalyst){
 				drop( item, cell ).type = Heap.Type.LOCKED_CHEST;
 				int keyCell = randomDropCell();
@@ -555,7 +567,7 @@ public abstract class RegularLevel extends Level {
 
 				for (int i=1; i <= petalsNeeded; i++) {
 					//the player may miss a single petal and still max their rose.
-					if (rose.droppedPetals < 11) {
+					if (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() || rose.droppedPetals < 11) {
 						Item item = rose instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ForgetMeNot ? new com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ForgetMeNot.Petal() : new DriedRose.Petal();
 						int cell = randomDropCell();
 						drop( item, cell ).type = Heap.Type.HEAP;

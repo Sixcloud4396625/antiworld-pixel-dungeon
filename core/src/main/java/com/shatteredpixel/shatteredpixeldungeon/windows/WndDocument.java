@@ -47,9 +47,7 @@ public class WndDocument extends Window {
 				@Override
 				public boolean onClick(float x, float y) {
 					if (inside( x, y ) && found) {
-						ShatteredPixelDungeon.scene().addToFront((doc == Document.JPM_ENGINEER || doc == Document.JDOLLAR_STANDARD)
-                                ? new WndJpmNote(doc,page) : new WndStory(doc.pageSprite(page),
-                                doc.pageTitle(page), doc.pageBody(page)));
+						ShatteredPixelDungeon.scene().addToFront(com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.reader(doc,page));
 						doc.readPage(page);
 						hardlight(Window.WHITE);
 						return true;

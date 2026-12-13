@@ -421,11 +421,12 @@ public class YogDzewa extends Mob {
 			GLog.n(Messages.get(this, "darkness"));
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 
-			addFist((YogFist)Reflection.newInstance(fistSummons.remove(0)));
-
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
-				addFist((YogFist)Reflection.newInstance(challengeSummons.remove(0)));
-			}
+			if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() && phase==2 && com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.allFists(this)){
+                phase=4;fistSummons.clear();challengeSummons.clear();
+            }else{
+                addFist((YogFist)Reflection.newInstance(fistSummons.remove(0)));
+                if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) addFist((YogFist)Reflection.newInstance(challengeSummons.remove(0)));
+            }
 
 			CellEmitter.get(Dungeon.level.exit()-1).burst(ShadowParticle.UP, 25);
 			CellEmitter.get(Dungeon.level.exit()).burst(ShadowParticle.UP, 100);

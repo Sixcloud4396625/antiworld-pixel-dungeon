@@ -65,16 +65,17 @@ public class HeroSprite extends CharSprite {
 			die();
 	}
 
-	private static String rogueTexture(){return Dungeon.hero.heroClass==HeroClass.TAINTED_ROGUE&&Dungeon.hero.ghostForm?"sprites/tainted_rogue_ghost.png":Dungeon.hero.heroClass.spritesheet();}
+	private static String rogueTexture(){if(com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.skeleton())return "sprites/miner_skeleton_hero.png";return Dungeon.hero.heroClass==HeroClass.TAINTED_ROGUE&&Dungeon.hero.ghostForm?"sprites/tainted_rogue_ghost.png":Dungeon.hero.heroClass.spritesheet();}
+    public void refreshMinerForm(){texture(rogueTexture());updateArmor();}
     public void refreshRogueForm(){
-        if(Dungeon.hero.heroClass==HeroClass.TAINTED_ROGUE){texture(rogueTexture());updateArmor();}
+        if(Dungeon.hero.heroClass==HeroClass.TAINTED_ROGUE)refreshMinerForm();
         // The approved ghost atlas already contains translucent pixels; avoid double dimming.
         if(Dungeon.hero.ghostForm && Dungeon.hero.heroClass!=HeroClass.TAINTED_ROGUE)alpha(.4f);
         else if(Dungeon.hero.ghostForm || Dungeon.hero.invisible==0)alpha(1f);
     }
 
     public void disguise(HeroClass cls){
-		texture( cls.spritesheet() );
+		texture( com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.skeleton()?"sprites/miner_skeleton_hero.png":cls.spritesheet() );
 		updateArmor();
 	}
 	
@@ -113,6 +114,11 @@ public class HeroSprite extends CharSprite {
 	
 	@Override
 	public void place( int p ) {
+        // Scale before calculating the sprite position for the giant footprint.
+        if (Dungeon.level != null && ch instanceof Hero) {
+            int n = com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.size((Hero) ch, Dungeon.level);
+            scale.set(n, n);
+        }
 		super.place( p );
 		if (Game.scene() instanceof GameScene) Camera.main.panFollow(this, 5f);
 	}
@@ -182,6 +188,7 @@ public class HeroSprite extends CharSprite {
     @Override public void destroy(){clearJDollarEmotion();super.destroy();}
     @Override public void kill(){clearJDollarEmotion();super.kill();}
 
+    @Override public PointF worldToCamera(int cell){PointF p=super.worldToCamera(cell);if(Dungeon.level!=null&&ch instanceof Hero){int w=Dungeon.level.width(),h=Dungeon.level.height(),n=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.size((Hero)ch,Dungeon.level);if(n>1){p.x+=(com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.left(w,cell,n)+(n-1)/2f-cell%w)*16;p.y+=(com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.top(w,h,cell,n)+n-1-cell/w)*16;}}return p;}
 	@Override
 	public void update() {
         if(jdollarEmo!=null){
@@ -189,7 +196,8 @@ public class HeroSprite extends CharSprite {
             if(jdollarEmoTime<=0||!ch.isAlive()||!com.shatteredpixel.shatteredpixeldungeon.jdollar.ProgrammingChallenge.running())clearJDollarEmotion();
             else jdollarEmo.visible=visible;
         }
-		sleeping = ch.isAlive() && ((Hero)ch).resting;
+		if(Dungeon.level!=null&&ch instanceof Hero){int n=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.size((Hero)ch,Dungeon.level);if(scale.x!=n||scale.y!=n){scale.set(n,n);if(motion==null)place(ch.pos);}}
+        sleeping = ch.isAlive() && ((Hero)ch).resting;
 		
 		super.update();
 	}
@@ -208,6 +216,11 @@ public class HeroSprite extends CharSprite {
 	}
 
 	public static Image avatar( Hero hero ){
+        if(hero==Dungeon.hero&&com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MinerTrinkets.skeleton()){
+            Image avatar=new Image("sprites/miner_skeleton_hero.png");
+            RectF frame=avatar.texture.uvRect(1,0,FRAME_WIDTH,FRAME_HEIGHT);
+            RectF patch=tiers().get(hero.tier());frame.shift(patch.left,patch.top);avatar.frame(frame);return avatar;
+        }
 		if (hero.buff(HeroDisguise.class) != null){
 			return avatar(hero.buff(HeroDisguise.class).getDisguise(), hero.tier());
 		} else {

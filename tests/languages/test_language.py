@@ -24,7 +24,7 @@ class LanguageTest(unittest.TestCase):
         self.assertEqual(number('᛬Tw᛬'),'12');self.assertEqual(TOKENS.findall('wU᛫᛬T᛬᛫s'),['wU','᛫','᛬T᛬','᛫','s'])
     def test_prophecy(self):
         # In-game data contains only native glyphs, not a Russian reference translation.
-        records=json.loads((AS.parent/'prophecy_records.json').read_text(encoding='utf8'));self.assertGreaterEqual(len(records),36)
+        records=json.loads((ROOT/'core/src/main/assets/apd/prophecy_records.json').read_text(encoding='utf8'));self.assertGreaterEqual(len(records),36)
         for i,r in enumerate(records[:36]):
             d=self.a if i<18 else self.l; a=d.analyse(r['text']);self.assertFalse(a['section_errors'],(i,a['section_errors']));self.assertFalse(any(t.get('unknown') for t in a['tokens']),(i,[t['token'] for t in a['tokens'] if t.get('unknown')]))
     def test_books(self):

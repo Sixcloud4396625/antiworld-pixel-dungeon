@@ -89,6 +89,7 @@ public abstract class YogFist extends Mob {
 
 	@Override
 	protected boolean act() {
+        if(!com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.activeFist(this)){spend(TICK);return true;}
 		if (paralysed <= 0 && rangedCooldown > 0) rangedCooldown--;
 
 		if (Dungeon.hero.invisible <= 0 && state == WANDERING){
@@ -118,6 +119,7 @@ public abstract class YogFist extends Mob {
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
+        if(!com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.activeFist(this))return true;
 		if (isNearYog() && !invulnWarned){
 			invulnWarned = true;
 			GLog.w(Messages.get(this, "invuln_warn"));
@@ -223,6 +225,7 @@ public abstract class YogFist extends Mob {
 
 		@Override
 		public boolean act() {
+            if(!com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.activeFist(this)){spend(TICK);return true;}
 
 			boolean result = super.act();
 
@@ -294,6 +297,7 @@ public abstract class YogFist extends Mob {
 
 		@Override
 		public boolean act() {
+            if(!com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.activeFist(this)){spend(TICK);return true;}
 
 			boolean result = super.act();
 
@@ -406,6 +410,7 @@ public abstract class YogFist extends Mob {
 
 		@Override
 		protected boolean act() {
+            if(!com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.activeFist(this)){spend(TICK);return true;}
 			//ensures toxic gas acts at the appropriate time when added
 			GameScene.add(Blob.seed(pos, 0, ToxicGas.class));
 

@@ -469,13 +469,13 @@ public class Armor extends EquipableItem {
 		} else if (glyph != null && !sanctified() && !(worldThorns && glyph instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Thorns)) {
 			//chance to lose harden buff is 10/20/40/80/100% when upgrading from +6/7/8/9/10
 			if (glyphHardened) {
-				if (level() >= 6 && Random.Float(10) < Math.pow(2, level()-6)){
+				if (level() >= 6 && Random.Float(10) < Math.min(10,Math.pow(2, level()-6))*(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?.75:1)){
 					glyphHardened = false;
 				}
 
 			//chance to remove curse is a static 33%
 			} else if (hasCurseGlyph()){
-				if (!com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.preserve(this) && Random.Int(3) == 0) inscribe(null);
+				if (!com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.preserve(this) && Random.Float() < (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?5f/12:1f/3)) inscribe(null);
 
 			//otherwise chance to lose glyph is 10/20/40/80/100% when upgrading from +4/5/6/7/8
 			} else {
@@ -486,7 +486,7 @@ public class Armor extends EquipableItem {
 					lossChanceStart += 1+Dungeon.hero.pointsInTalent(Talent.RUNIC_TRANSFERENCE);
 				}
 
-				if (level() >= lossChanceStart && Random.Float(10) < Math.pow(2, level()-4)) {
+				if (level() >= lossChanceStart && Random.Float(10) < Math.min(10,Math.pow(2, level()-4))*(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?.75:1)) {
 					inscribe(null);
 				}
 			}
@@ -501,7 +501,7 @@ public class Armor extends EquipableItem {
 	}
 	
 	public int proc( Char attacker, Char defender, int damage ) {
-        if(defender.buff(MagicImmune.class)==null)for(com.watabou.utils.Bundlable extra:new java.util.ArrayList<>(hereticEffects))if(extra instanceof Glyph && extra.getClass()!=(glyph==null?null:glyph.getClass()) && defender.isAlive())damage=((Glyph)extra).proc(this,attacker,defender,damage);
+        if(defender.buff(MagicImmune.class)==null)for(com.watabou.utils.Bundlable extra:new java.util.ArrayList<>(hereticEffects))if(extra instanceof Glyph && (((Glyph)extra).curse() || extra.getClass()!=(glyph==null?null:glyph.getClass())) && defender.isAlive())damage=((Glyph)extra).proc(this,attacker,defender,damage);
 
 		if (defender.buff(MagicImmune.class) == null) {
 			Glyph trinityGlyph = null;
@@ -677,10 +677,10 @@ public class Armor extends EquipableItem {
 			//30% chance to be cursed
 			//15% chance to be inscribed
 			float effectRoll = Random.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEpoch.factor(Dungeon.hero)) {
 				inscribe(Glyph.randomCurse());
 				setCursed(true);
-			} else if (effectRoll >= 1f - (0.15f * ParchmentScrap.enchantChanceMultiplier())){
+			} else if (effectRoll >= 1f - (0.15f * (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard()?1.25f:1f) * ParchmentScrap.enchantChanceMultiplier())){
 				inscribe();
 			}
 
@@ -884,6 +884,7 @@ public class Armor extends EquipableItem {
 		@SuppressWarnings("unchecked")
 		public static Glyph randomCommon( Class<? extends Glyph> ... toIgnore ){
 			ArrayList<Class<?>> glyphs = new ArrayList<>(Arrays.asList(common));
+            if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.hard())glyphs.add(com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Ilgaar.class);
 			glyphs.removeAll(Arrays.asList(toIgnore));
 			if (glyphs.isEmpty()) {
 				return random();

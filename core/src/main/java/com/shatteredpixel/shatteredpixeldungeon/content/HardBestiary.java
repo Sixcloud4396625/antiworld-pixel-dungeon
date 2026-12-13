@@ -51,6 +51,8 @@ public final class HardBestiary {
         return choice==2?rare.get():choice==1?common.get():original;
     }
     public static Mob replace(Level l,Mob original){
+        Mob reward=PrisonRewards.replace(l,original);
+        if(reward!=original)return reward;
         if(!DifficultyAPI.hard() || original==null)return original;
         if(original instanceof Alpha25Mobs.RatGuardsman||original instanceof Alpha25Mobs.PaintedRat||original instanceof Alpha25Mobs.GnomeMiner||original instanceof Alpha25Mobs.FrogRider||original instanceof Alpha25Mobs.SleepingGuardian||original instanceof Alpha25Mobs.Polisher||original instanceof Alpha25Mobs.GreaterTriton||original instanceof Alpha25Mobs.BubbleMimic)return original;
         if(l instanceof ForgeLevel&&!(l instanceof ForgeBossLevel))return roll(original,Alpha25Mobs.SleepingGuardian::new,Alpha25Mobs.Polisher::new,COMMON);

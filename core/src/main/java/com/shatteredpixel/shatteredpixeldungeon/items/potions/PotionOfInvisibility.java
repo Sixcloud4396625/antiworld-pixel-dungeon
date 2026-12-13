@@ -39,7 +39,7 @@ public class PotionOfInvisibility extends Potion {
 	@Override
 	public void apply( Hero hero ) {
 		identify();
-		Buff.prolong( hero, Invisibility.class, Invisibility.DURATION );
+		Buff.prolong( hero, Invisibility.class, com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.duration(this,Invisibility.DURATION,false) );
 		GLog.i( Messages.get(this, "invisible") );
 		Sample.INSTANCE.play( Assets.Sounds.MELD );
 	}

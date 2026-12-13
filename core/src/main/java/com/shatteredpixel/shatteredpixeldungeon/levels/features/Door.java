@@ -34,6 +34,7 @@ public class Door {
 
 	public static void enter( int pos ) {
 		Level.set( pos, Terrain.OPEN_DOOR );
+        com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PrisonRooms.opened(Dungeon.level,pos);
 		GameScene.updateMap( pos );
 
 		if (Dungeon.level.heroFOV[pos]) {

@@ -33,7 +33,7 @@ public class SaltCube extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
@@ -68,6 +68,7 @@ public class SaltCube extends Trinket {
 	}
 
 	public static float healthRegenMultiplier( int level ){
+        if (level > 4 && com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) return 1f/(1f+.17f*(level+1f));
 		switch (level){
 			case -1: default:
 				return 1;

@@ -35,7 +35,7 @@ public class TalentIcon extends Image {
 		this(talent.icon());
         int apd = com.shatteredpixel.shatteredpixeldungeon.actors.hero.Alpha30Talents.icon(talent);
         if(apd>=0){texture("interfaces/alpha30_talents.png");frame(new TextureFilm(texture,16,16).get(apd));return;}
-        int i=java.util.Arrays.asList(Talent.CURSED_CHARMS,Talent.BLIGHT,Talent.BLOOD_FOR_BLOOD,Talent.BLOODY_LIGHT,Talent.CURSED_PAIN,Talent.EXSANGUINATION).indexOf(talent);
+        int i=java.util.Arrays.asList(Talent.CURSED_CHARMS,Talent.BLIGHT,Talent.BLOOD_FOR_BLOOD,Talent.BLOODY_LIGHT,Talent.CURSED_PAIN,Talent.EXSANGUINATION,Talent.LIBERATION,Talent.PERMANENT_CHARMS,Talent.ENCHANTED,Talent.FOREVER_BIG,Talent.BEGGAR_DEVOUR,Talent.MEAT_PAIN).indexOf(talent);
         if(i>=0){texture("interfaces/heretic_talents.png");frame(new TextureFilm(texture,16,16).get(i));}
 	}
 

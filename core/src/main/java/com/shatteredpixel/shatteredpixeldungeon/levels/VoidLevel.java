@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VoidStatue;
 import com.shatteredpixel.shatteredpixeldungeon.content.*;
@@ -86,7 +87,10 @@ public class VoidLevel extends Level {
     /** Trigger only on stepping onto an endpoint. The arrival endpoint does not retrigger. */
     public void portal(Char ch){
         if(portals==null||ch.pos<0||ch.pos>=portals.length)return;int dest=portals[ch.pos];
-        if(dest>=0&&Actor.findChar(dest)==null&&(!Char.hasProp(ch,Char.Property.LARGE)||openSpace[dest])){ch.pos=dest;}
+        if(dest>=0&&Actor.findCharExcept(dest,ch)==null&&(!Char.hasProp(ch,Char.Property.LARGE)||openSpace[dest])){
+            if(ch instanceof Hero&&!com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.beforeMove((Hero)ch,dest,false))return;
+            ch.pos=dest;
+        }
     }
     public int nextStep(Char ch,int goal){
         if(stage()>1||portals==null)return -1;

@@ -234,6 +234,9 @@ public abstract class Char extends Actor {
 	}
 
 	public boolean canInteract(Char c){
+        if(c instanceof Hero && (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic && alignment==Alignment.NEUTRAL)
+                && com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.bonus((Hero)c)>0
+                && com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.reach(this,c)<=1)return true;
 		if (Dungeon.level.adjacent( pos, c.pos )){
 			return true;
 		} else if (c instanceof Hero
@@ -374,6 +377,7 @@ public abstract class Char extends Actor {
 	}
 	
 	public boolean attack( Char enemy, float dmgMulti, float dmgBonus, float accMulti ) {
+        if(this instanceof Hero&&com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokGearAPI.unusable((Hero)this)){com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokGearAPI.warnDull();return false;}
 
 		if (enemy == null || com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.Crown32.blocked(this,enemy)) return false;
         com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.Crown32.retaliate(enemy,this);
@@ -394,7 +398,7 @@ public abstract class Char extends Actor {
 		} else if (hit( this, enemy, accMulti, false )) {
         if(this==Dungeon.hero&&enemy instanceof Mob)com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.joeDamage((Mob)enemy,1,this);
 			
-			int dr = Math.round(enemy.drRoll() * AscensionChallenge.statModifier(enemy) * DifficultyAPI.factor(enemy));
+			int dr = Math.round(enemy.drRoll() * AscensionChallenge.statModifier(enemy) * DifficultyAPI.factor(enemy) * com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.defenseFactor(enemy));
 			
 			if (this instanceof Hero){
 				Hero h = (Hero)this;
@@ -424,7 +428,7 @@ public abstract class Char extends Actor {
 			}
 
 			if(this instanceof Hero)dmg=com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.CrownAbility.attackDamage((Hero)this,dmg);
-            dmg = dmg*dmgMulti*DifficultyAPI.factor(this);
+            dmg = dmg*dmgMulti*DifficultyAPI.damage(this);
 
 			//flat damage bonus is affected by multipliers
 			dmg += dmgBonus;
@@ -489,6 +493,7 @@ public abstract class Char extends Actor {
 				dmg *= 0.67f;
 			}
 
+			dmg *= com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.attackFactor(this);
 			int effectiveDamage = enemy.defenseProc( this, Math.round(dmg) );
 			//do not trigger on-hit logic if defenseProc returned a negative value
 			if (effectiveDamage >= 0) {
@@ -505,6 +510,7 @@ public abstract class Char extends Actor {
 				}
 
 				effectiveDamage = attackProc(enemy, effectiveDamage);
+                if (this instanceof Hero && ((Hero)this).belongings.thrownWeapon instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.NonDamaging) effectiveDamage = 0;
 			}
 			if (visibleFight) {
 				if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
@@ -568,6 +574,7 @@ public abstract class Char extends Actor {
 				enemy.sprite.flash();
 			}
 
+            if(!enemy.isAlive()) com.shatteredpixel.shatteredpixeldungeon.items.futhark.RagnarokKillEffects.killed(this,enemy);
 			if (!enemy.isAlive() && visibleFight) {
 				if (enemy == Dungeon.hero) {
 					
@@ -626,7 +633,7 @@ public abstract class Char extends Actor {
 	}
 
 	public static boolean hit( Char attacker, Char defender, float accMulti, boolean magic ) {
-		float acuStat = attacker.attackSkill( defender ) * DifficultyAPI.factor(attacker);
+		float acuStat = attacker.attackSkill( defender ) * DifficultyAPI.accuracy(attacker);
 		float defStat = defender.defenseSkill( attacker ) * DifficultyAPI.factor(defender);
 
 		if (defender instanceof Hero && ((Hero) defender).damageInterrupt){
@@ -792,7 +799,7 @@ public abstract class Char extends Actor {
 		speed *= Flow.speedBoost(this, glyphLevel(Flow.class));
 		speed *= Bulk.speedBoost(this, glyphLevel(Bulk.class));
 
-		return speed;
+		return speed * com.shatteredpixel.shatteredpixeldungeon.content.VampireGearAPI.speedFactor(this);
 	}
 
 	//currently only used by invisible chars, or by the hero
@@ -851,6 +858,7 @@ public abstract class Char extends Actor {
 			return;
 		}
 
+        dmg=com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkState.damage(this,dmg,src);
 		if(isInvulnerable(src.getClass())){
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 			return;
@@ -1201,7 +1209,8 @@ public abstract class Char extends Actor {
 			timeScale *= 2.0f;
 		}
 		
-		super.spend( time / (timeScale * DifficultyAPI.factor(this)) );
+		if (alignment == Alignment.ENEMY && Dungeon.hero != null) timeScale *= (float)Math.max(0.0001, com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSlowing.factor(Dungeon.hero));
+        super.spend( time / (timeScale * DifficultyAPI.actionSpeed(this)) );
 	}
 	
 	public synchronized LinkedHashSet<Buff> buffs() {
@@ -1332,7 +1341,7 @@ public abstract class Char extends Actor {
 			int newPos = pos + PathFinder.NEIGHBOURS8[Random.Int( 8 )];
 			if (!(Dungeon.level.passable[newPos] || Dungeon.level.avoid[newPos])
 					|| (properties().contains(Property.LARGE) && !Dungeon.level.openSpace[newPos])
-					|| Actor.findChar( newPos ) != null) {
+					|| Actor.findCharExcept(newPos,this) != null) {
 				return; //don't move
 			}
 			step = newPos;
@@ -1349,6 +1358,7 @@ public abstract class Char extends Actor {
 		}
         if(!apdForcedMove&&!com.shatteredpixel.shatteredpixeldungeon.items.AlchemistEffects.canMove(this,step))return;
 		if(!apdForcedMove&&this==Dungeon.hero&&com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.CommunityAPI.sealed(Dungeon.level,step))return;
+        if(this instanceof Hero && !com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.beforeMove((Hero)this,step,travelling))return;
         pos = step;
         if(travelling && apdOldPos!=pos)com.shatteredpixel.shatteredpixeldungeon.content.VoidRouteAPI.teleport(this);
 		

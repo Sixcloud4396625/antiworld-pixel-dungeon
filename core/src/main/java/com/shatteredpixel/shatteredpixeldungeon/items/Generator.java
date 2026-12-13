@@ -251,7 +251,9 @@ public class Generator {
 		SCROLL	( 8, 8, Scroll.class ),
 		STONE   ( 1, 1, Runestone.class),
 		
-		GOLD	( 10, 10,   Gold.class );
+		GOLD	( 10, 10,   Gold.class ),
+        RUNE (8, 8, com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkRune.class),
+        MIS_T6 (0, 0, MissileWeapon.class);
 		
 		public Class<?>[] classes;
 
@@ -328,6 +330,8 @@ public class Generator {
 			GOLD.classes = new Class<?>[]{
 					Gold.class };
 			GOLD.probs = new float[]{ 1 };
+            RUNE.classes=com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkRune.TYPES;
+            RUNE.probs=new float[RUNE.classes.length];Arrays.fill(RUNE.probs,1f);
 			
 			POTION.classes = new Class<?>[]{
 					PotionOfStrength.class, //2 drop every chapter, see Dungeon.posNeeded()
@@ -500,42 +504,50 @@ public class Generator {
 					ThrowingStone.class,
 					ThrowingKnife.class,
 					ThrowingSpike.class,
-					Dart.class
-			};
-			MIS_T1.defaultProbs = new float[]{ 3, 3, 3, 0 };
+					Dart.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.ThrowingPear.class
+            };
+			MIS_T1.defaultProbs = new float[]{ 3, 3, 3, 0, 3 };
 			MIS_T1.probs = MIS_T1.defaultProbs.clone();
 			
 			MIS_T2.classes = new Class<?>[]{
 					FishingSpear.class,
 					ThrowingClub.class,
-					Shuriken.class
-			};
-			MIS_T2.defaultProbs = new float[]{ 3, 3, 3 };
+					Shuriken.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.CupidArrow.class
+            };
+			MIS_T2.defaultProbs = new float[]{ 3, 3, 3, 3 };
 			MIS_T2.probs = MIS_T2.defaultProbs.clone();
 			
 			MIS_T3.classes = new Class<?>[]{
 					ThrowingSpear.class,
 					Kunai.class,
-					Bolas.class
-			};
-			MIS_T3.defaultProbs = new float[]{ 3, 3, 3 };
+					Bolas.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.CriminalKnives.class
+            };
+			MIS_T3.defaultProbs = new float[]{ 3, 3, 3, 3 };
 			MIS_T3.probs = MIS_T3.defaultProbs.clone();
 			
 			MIS_T4.classes = new Class<?>[]{
 					Javelin.class,
 					Tomahawk.class,
-					HeavyBoomerang.class
-			};
-			MIS_T4.defaultProbs = new float[]{ 3, 3, 3 };
+					HeavyBoomerang.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.TenguShuriken.class
+            };
+			MIS_T4.defaultProbs = new float[]{ 3, 3, 3, 3 };
 			MIS_T4.probs = MIS_T4.defaultProbs.clone();
 			
 			MIS_T5.classes = new Class<?>[]{
 					Trident.class,
 					ThrowingHammer.class,
-					ForceCube.class
-			};
-			MIS_T5.defaultProbs = new float[]{ 3, 3, 3 };
+					ForceCube.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.SleepyChakram.class
+            };
+			MIS_T5.defaultProbs = new float[]{ 3, 3, 3, 3 };
 			MIS_T5.probs = MIS_T5.defaultProbs.clone();
+            MIS_T6.classes = new Class<?>[]{com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.Aurelia.class};
+            MIS_T6.defaultProbs = new float[]{3};
+            MIS_T6.probs = MIS_T6.defaultProbs.clone();
 			
 			FOOD.classes = new Class<?>[]{
 					Food.class,
@@ -556,8 +568,15 @@ public class Generator {
 					RingOfMight.class,
 					RingOfSharpshooting.class,
 					RingOfTenacity.class,
-					RingOfWealth.class};
-			RING.defaultProbs = new float[]{ 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 };
+					RingOfWealth.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSlowing.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfNature.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEpoch.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfMagic.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfGigantism.class,
+                    com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfInformation.class};
+            // Keep the previously agreed exceptional rarity of Gigantism (1/100).
+            RING.defaultProbs = new float[]{ 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, .03f, 3 };
 			RING.probs = RING.defaultProbs.clone();
 			
 			ARTIFACT.classes = new Class<?>[]{
@@ -640,12 +659,41 @@ public class Generator {
 
 	public static void generalReset(){
 		for (Category cat : Category.values()) {
-			categoryProbs.put( cat, usingFirstDeck ? cat.firstProb : cat.secondProb );
-			defaultCatProbs.put( cat, cat.firstProb + cat.secondProb );
+			boolean enabled=cat!=Category.RUNE||com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok();
+            categoryProbs.put(cat,enabled?(usingFirstDeck?cat.firstProb:cat.secondProb):0f);
+            defaultCatProbs.put(cat,enabled?cat.firstProb+cat.secondProb:0f);
 		}
 	}
 
-	public static void reset(Category cat){
+    /** A single standard deck, masked by the run's unlock snapshot. */
+    private static float[] ringWeights(boolean deck){
+        Category cat = Category.RING;
+        float[] weights = cat.defaultProbs.clone();
+        for (int i=0; i<weights.length; i++) {
+            Class<?> cls=cat.classes[i];
+            boolean allowed=com.shatteredpixel.shatteredpixeldungeon.content.CastleRewards.available(cls)
+                    && !ContentGame.editorOff(com.shatteredpixel.shatteredpixeldungeon.content.CastleRewards.id(cls));
+            // Do not consume RNG for ordinary/locked rings or for non-deck draws.
+            double roll=allowed&&deck&&weights[i]<1?Random.Float():0;
+            weights[i]=com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.ringWeight(weights[i],allowed,deck,roll);
+        }
+        return weights;
+    }
+
+    private static boolean missileDeck(Category cat) {
+        return cat==Category.MIS_T1 || cat==Category.MIS_T2 || cat==Category.MIS_T3 || cat==Category.MIS_T4 || cat==Category.MIS_T5 || cat==Category.MIS_T6;
+    }
+    private static float[] missileWeights(Category cat) {
+        float[] weights=cat.defaultProbs.clone();
+        for(int i=0;i<weights.length;i++) if(!com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRewards.missileAllowed(cat.classes[i])) weights[i]=0;
+        return weights;
+    }
+    public static void reset(Category cat){
+        if (missileDeck(cat)) { cat.probs=missileWeights(cat); return; }
+        if (cat == Category.RING) {
+            cat.probs=ringWeights(true);
+            return;
+        }
 		if (cat.defaultProbs != null) {
 			if (cat.defaultProbs2 != null){
 				cat.using2ndProbs = !cat.using2ndProbs;
@@ -663,6 +711,12 @@ public class Generator {
 	}
 
 	public static void undoDrop(Class cls){
+        if (!com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRewards.missileAllowed(cls)) return;
+        if (Ring.class.isAssignableFrom(cls)) {
+            float[] allowed=ringWeights(false);
+            for (int i=0;i<Category.RING.classes.length;i++) if (Category.RING.classes[i]==cls && allowed[i]>0) Category.RING.probs[i]++;
+            return;
+        }
 		for (Category cat : Category.values()){
 			if (cls.isAssignableFrom(cat.superClass)){
 				if (cat.defaultProbs == null) continue;
@@ -675,14 +729,36 @@ public class Generator {
 		}
 	}
 	
-	public static Item random() {
-		Category cat = Random.chances( categoryProbs );
+	private static Category magicCategory(java.util.HashMap<Category,Float> weights){
+        double factor=com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfMagic.factor(Dungeon.hero);
+        if(factor==1)return Random.chances(weights);
+        java.util.LinkedHashMap<Category,Float> adjusted=new java.util.LinkedHashMap<>();
+        for(Category c:Category.values()){float w=weights.getOrDefault(c,0f);adjusted.put(c,(float)(w*((c==Category.WAND||c==Category.STONE)?Math.min(1e12,factor):1)));}
+        return Random.chances(adjusted);
+    }
+    private static Category magicSubstitute(Category cat){
+        double factor=com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfMagic.factor(Dungeon.hero);
+        if(factor==1)return cat;
+        double wand=defaultCatProbs.get(Category.WAND),stone=defaultCatProbs.get(Category.STONE), total=0;
+        for(float w:defaultCatProbs.values())total+=w;
+        double p=(wand+stone)/total, q=com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.weightedChance(p,factor);
+        boolean magic=cat==Category.WAND||cat==Category.STONE;
+        if(!magic&&q>p&&Random.Float()<(q-p)/(1-p))return Random.Float()<wand/(wand+stone)?Category.WAND:Category.STONE;
+        if(magic&&q<p&&Random.Float()<(p-q)/p){
+            LinkedHashMap<Category,Float> other=new LinkedHashMap<>(defaultCatProbs);other.put(Category.WAND,0f);other.put(Category.STONE,0f);return Random.chances(other);
+        }
+        return cat;
+    }
+    public static Item random() {
+        Category cat = Random.chances(categoryProbs);
 		if (cat == null){
 			usingFirstDeck = !usingFirstDeck;
 			generalReset();
-			cat = Random.chances( categoryProbs );
+			cat = Random.chances(categoryProbs);
 		}
 		categoryProbs.put( cat, categoryProbs.get( cat ) - 1);
+        // Transform the drawn category, not the deck counters: the bonus affects actual frequency.
+        cat=magicSubstitute(cat);
 
 		if (cat == Category.SEED) {
 			//We specifically use defaults for seeds here because, unlike other item categories
@@ -695,10 +771,11 @@ public class Generator {
 	}
 
 	public static Item randomUsingDefaults(){
-		return randomUsingDefaults(Random.chances( defaultCatProbs ));
+		return randomUsingDefaults(magicCategory(defaultCatProbs));
 	}
 	
 	public static Item random( Category cat ) {
+        if(cat==Category.MIS_T6 && !com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRewards.missileAllowed(cat.classes[0])) return random(Category.MIS_T5);
 		switch (cat) {
 			case ARMOR:
 				return randomArmor();
@@ -749,6 +826,7 @@ public class Generator {
 	//overrides any deck systems and always uses default probs
 	// except for artifacts, which must always use a deck
 	public static Item randomUsingDefaults( Category cat ){
+        if(cat==Category.MIS_T6 && !com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRewards.missileAllowed(cat.classes[0])) return randomUsingDefaults(Category.MIS_T5);
 		if (cat == Category.WEAPON){
 			return randomWeapon(true);
 		} else if (cat == Category.MISSILE){
@@ -761,7 +839,7 @@ public class Generator {
 		if (cat.defaultProbsTotal != null){
 			return ((Item) Reflection.newInstance(cat.classes[Random.chances(cat.defaultProbsTotal)])).random();
 		} else {
-			Class<?> itemCls = cat.classes[Random.chances(cat.defaultProbs)];
+			Class<?> itemCls = cat.classes[Random.chances(cat == Category.RING ? ringWeights(false) : missileDeck(cat) ? missileWeights(cat) : cat.defaultProbs)];
 
 			if (ExoticPotion.regToExo.containsKey(itemCls)){
 				if (Random.Float() < ExoticCrystals.consumableExoticChance()){
@@ -782,7 +860,7 @@ public class Generator {
 	}
 
 	public static Armor randomArmor(){
-		return randomArmor(Dungeon.depth / 5);
+		return randomArmor(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) / 5);
 	}
 	
 	public static Armor randomArmor(int floorSet) {
@@ -805,7 +883,7 @@ public class Generator {
 	};
 
 	public static MeleeWeapon randomWeapon(){
-		return randomWeapon(Dungeon.depth / 5);
+		return randomWeapon(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) / 5);
 	}
 
 	public static MeleeWeapon randomWeapon(int floorSet) {
@@ -813,7 +891,7 @@ public class Generator {
 	}
 
 	public static MeleeWeapon randomWeapon(boolean useDefaults) {
-		return randomWeapon(Dungeon.depth / 5, useDefaults);
+		return randomWeapon(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) / 5, useDefaults);
 	}
 	
 	public static MeleeWeapon randomWeapon(int floorSet, boolean useDefaults) {
@@ -834,11 +912,12 @@ public class Generator {
 			Category.MIS_T2,
 			Category.MIS_T3,
 			Category.MIS_T4,
-			Category.MIS_T5
+			Category.MIS_T5,
+            Category.MIS_T6
 	};
 	
 	public static MissileWeapon randomMissile(){
-		return randomMissile(Dungeon.depth / 5);
+		return randomMissile(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) / 5);
 	}
 
 	public static MissileWeapon randomMissile(int floorSet) {
@@ -846,18 +925,22 @@ public class Generator {
 	}
 
 	public static MissileWeapon randomMissile(boolean useDefaults) {
-		return randomMissile(Dungeon.depth / 5, useDefaults);
+		return randomMissile(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth) / 5, useDefaults);
 	}
 
 	public static MissileWeapon randomMissile(int floorSet, boolean useDefaults) {
 		
 		floorSet = (int)GameMath.gate(0, floorSet, floorSetTierProbs.length-1);
 
-		MissileWeapon w;
-		if (useDefaults){
-			w = (MissileWeapon)randomUsingDefaults(misTiers[Random.chances(floorSetTierProbs[floorSet])]);
+        // Only missile tier weights are extended; armor and melee keep their existing tables.
+        float[] weights=com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRules.missileTierWeights(floorSetTierProbs[floorSet],floorSet,
+                com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRewards.available(com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.ThrowingPear.class),
+                com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRewards.available(com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BetrayerMissiles.Aurelia.class));
+        MissileWeapon w;
+        if (useDefaults){
+			w = (MissileWeapon)randomUsingDefaults(misTiers[Random.chances(weights)]);
 		} else {
-			w = (MissileWeapon)random(misTiers[Random.chances(floorSetTierProbs[floorSet])]);
+			w = (MissileWeapon)random(misTiers[Random.chances(weights)]);
 		}
 		return w;
 	}
@@ -956,19 +1039,27 @@ public class Generator {
 
 		if (bundle.contains(GENERAL_PROBS)){
 			float[] probs = bundle.getFloatArray(GENERAL_PROBS);
-			if (probs.length == Category.values().length) {
+			if (probs.length == Category.values().length || probs.length == Category.values().length-1 || probs.length == Category.values().length-2) {
 				for (int i = 0; i < probs.length; i++) {
 					categoryProbs.put(Category.values()[i], probs[i]);
 				}
 			}
 		}
 
+        if(!com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()){categoryProbs.put(Category.RUNE,0f);defaultCatProbs.put(Category.RUNE,0f);}
 		for (Category cat : Category.values()){
 			if (bundle.contains(cat.name().toLowerCase() + CATEGORY_PROBS)){
 				float[] probs = bundle.getFloatArray(cat.name().toLowerCase() + CATEGORY_PROBS);
-				if (cat.defaultProbs != null && probs.length == cat.defaultProbs.length){
-					cat.probs = probs;
-				}
+                if (cat == Category.RING) {
+                    // Pre-hotfix saves have 12 tickets arrays, with the original order intact.
+                    float[] allowed=ringWeights(false);
+                    com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.restoreRingDeck(cat.probs,probs,allowed,12);
+                } else if (missileDeck(cat)) {
+                    float[] allowed=missileWeights(cat);
+                    for(int i=0;i<cat.probs.length;i++) cat.probs[i]=com.shatteredpixel.shatteredpixeldungeon.content.BetrayerRules.restoreTicket(allowed[i],probs,i);
+                } else if (cat.defaultProbs != null && probs.length == cat.defaultProbs.length){
+                    cat.probs = probs;
+                }
 				if (bundle.contains(cat.name().toLowerCase() + CATEGORY_USING_PROBS2)){
 					cat.using2ndProbs = bundle.getBoolean(cat.name().toLowerCase() + CATEGORY_USING_PROBS2);
 				} else {

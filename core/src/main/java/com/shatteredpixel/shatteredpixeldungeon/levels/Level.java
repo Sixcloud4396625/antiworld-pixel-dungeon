@@ -229,7 +229,7 @@ public abstract class Level implements Bundlable {
 		Random.pushGenerator( Dungeon.seedCurDepth() );
 
 		//TODO maybe just make this part of RegularLevel?
-		if (!Dungeon.bossLevel() && RouteGame.mainProgression(Dungeon.branch)) {
+		if (!(this instanceof RagnarokExtraLevel) && !Dungeon.bossLevel() && RouteGame.mainProgression(Dungeon.branch)) {
 
 			if(!com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.reduceFood())addItemToSpawn(Generator.random(Generator.Category.FOOD));
             if(DifficultyAPI.extra(true))addItemToSpawn(new PotionOfStrength());
@@ -333,6 +333,8 @@ public abstract class Level implements Bundlable {
 		
 		createMobs();
 		createItems();
+        if(this instanceof RagnarokExtraLevel){Random.popGenerator();return;}
+        if(com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.labActive()){Random.popGenerator();return;}
         com.shatteredpixel.shatteredpixeldungeon.content.HardBestiary.afterGeneration(this);
         if(!(this instanceof FinalDesertLevel)&&!(this instanceof CatacombLevel)&&!(this instanceof GardenersTowerLevel)){
             com.shatteredpixel.shatteredpixeldungeon.content.Alpha81.afterGeneration(this);
@@ -574,7 +576,7 @@ public abstract class Level implements Bundlable {
 	
 	public Mob createMob() {
 		if (mobsToSpawn == null || mobsToSpawn.isEmpty()) {
-			mobsToSpawn = ContentGame.mobRotation(MobSpawner.getMobRotation(Dungeon.depth));
+			mobsToSpawn = ContentGame.mobRotation(MobSpawner.getMobRotation(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(Dungeon.depth)));
 		}
 
 		return com.shatteredpixel.shatteredpixeldungeon.content.Alpha81.replace(Reflection.newInstance(mobsToSpawn.remove(0)));
@@ -870,6 +872,7 @@ public abstract class Level implements Bundlable {
 	}
 	
 	public void addItemToSpawn( Item item ) {
+        if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()&&(item instanceof PotionOfStrength||item instanceof ScrollOfUpgrade))item.quantity((int)Math.min(Integer.MAX_VALUE,(long)item.quantity()*6));
         if(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HereticAPI.noFood(item))return;
         if(com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.blocks(item))item=com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedMageAPI.component();
         if(com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedHeroAPI.blocked(item))return;
@@ -1445,6 +1448,24 @@ public abstract class Level implements Bundlable {
 			}
 			
 			ShadowCaster.castShadow( cx, cy, width(), fieldOfView, blocking, Math.round(viewDist) );
+            if(c instanceof Hero){
+                Hero h=(Hero)c;int n=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.size(h,this);
+                if(n>1){
+                    int left=com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.left(width(),h.pos,n);
+                    int top=com.shatteredpixel.shatteredpixeldungeon.content.V7Rules.top(width(),height(),h.pos,n);
+                    boolean[] edgeFov=new boolean[length()];
+                    for(int y=top;y<top+n;y++)for(int x=left;x<left+n;x++){
+                        fieldOfView[y*width()+x]=true;
+                        if(x!=left&&x!=left+n-1&&y!=top&&y!=top+n-1)continue;
+                        ShadowCaster.castShadow(x,y,width(),edgeFov,blocking,Math.round(viewDist));
+                        // Shadowcast radius is local; do not scan an entire huge map for every edge cell.
+                        int r=Math.min(ShadowCaster.MAX_DISTANCE,Math.round(viewDist));
+                        for(int yy=Math.max(0,y-r);yy<=Math.min(height()-1,y+r);yy++)
+                            for(int xx=Math.max(0,x-r);xx<=Math.min(width()-1,x+r);xx++)
+                                if(edgeFov[yy*width()+xx])fieldOfView[yy*width()+xx]=true;
+                    }
+                }
+            }
 		} else {
 			BArray.setFalse(fieldOfView);
 		}

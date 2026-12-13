@@ -88,7 +88,10 @@ public class MenuPane extends Component {
 		depthIcon = Icons.get(Dungeon.level.feeling);
 		add(depthIcon);
 
-		depthText = new BitmapText( com.shatteredpixel.shatteredpixeldungeon.content.VoidRouteAPI.active() ? (Dungeon.depth-com.shatteredpixel.shatteredpixeldungeon.content.VoidRouteAPI.origin().start==3?"???":Integer.toString(Dungeon.depth-com.shatteredpixel.shatteredpixeldungeon.content.VoidRouteAPI.origin().start+1)) : Integer.toString( com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.inMirror()?Dungeon.depth-com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.FIRST+1:Dungeon.depth ), PixelScene.pixelFont);
+        int shownDepth=com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.display(Dungeon.depth,Dungeon.branch);
+        if(com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.inMirror())shownDepth-= (com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.FIRST-1)*(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active()?2:1);
+        if(com.shatteredpixel.shatteredpixeldungeon.content.VoidRouteAPI.active())shownDepth-=(com.shatteredpixel.shatteredpixeldungeon.content.VoidRouteAPI.origin().start-1)*(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active()?2:1);
+        depthText = new BitmapText(Integer.toString(shownDepth), PixelScene.pixelFont);
 		depthText.hardlight( 0xCACFC2 );
 		depthText.measure();
 		add( depthText );
@@ -336,10 +339,10 @@ public class MenuPane extends Component {
 						WndJournal.last_index = 1;
 					} else if (flashingDoc.isLoreDoc()){
 						WndJournal.last_index = 3;
-						WndJournal.CatalogTab.currentItemIdx = 3;
+						WndJournal.CatalogTab.currentItemIdx = com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.technical(flashingDoc)?WndJournal.CatalogTab.DOCUMENTS_IDX:3;
 					}
-					if (flashingDoc == Document.JPM_ENGINEER || flashingDoc == Document.JDOLLAR_STANDARD) {
-                        GameScene.show(new com.shatteredpixel.shatteredpixeldungeon.windows.WndJpmNote(flashingDoc, flashingPage));
+					if (com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.technical(flashingDoc)) {
+                        GameScene.show(com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.reader(flashingDoc,flashingPage));
                     } else GameScene.show( new WndStory( flashingDoc.pageSprite(flashingPage),
 							flashingDoc.pageTitle(flashingPage),
 							flashingDoc.pageBody(flashingPage) ){

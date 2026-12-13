@@ -6,11 +6,11 @@
 
 Antiworld Pixel Dungeon is an independent, open-source fork of [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon), itself based on [Pixel Dungeon](https://github.com/00-Evan/pixel-dungeon-gradle) by Watabou. APD retains the original grid-based combat, procedural exploration, item identification, resource management and permadeath, and builds on them with alternate worlds, radically different heroes, new combat systems, persistent progression and its own mythology.
 
-The current source snapshot is **V6 — Ancient Expanses IV TEST 03**. It is a development release, not a claim that every new feature is fully tested on every platform. The internal application version is still `4.0.3-ALPHA36.2` in this snapshot.
+The current source snapshot is **V7 — Castle Rewards TEST 01**. It is a development release, not a claim that every new feature is fully tested on every platform. The internal application version is still `4.0.3-ALPHA36.2` in this snapshot.
 
 ## What makes APD different?
 
-| Feature | Base SPD 4.0.3 | APD V6 |
+| Feature | Base SPD 4.0.3 | APD V7 |
 | --- | --- | --- |
 | Playable hero identities | 6 | 12: six original and six tainted identities |
 | Hero development | Talents, subclasses and armor abilities | Additional class-specific resources, restrictions, talents and abilities |
@@ -20,7 +20,7 @@ The current source snapshot is **V6 — Ancient Expanses IV TEST 03**. It is a d
 | Generation | Native room-based generators | Regional layouts, city streets, islands, open deserts and large labyrinths |
 | Progression | Native badges and unlocks | Expanded profile-wide unlocks, completion marks and content progression |
 | Programming | — | J+- and J$ scripting systems, JPM2 registry and an experimental AutoPlayer |
-| Fictional languages | — | Three simulated language branches, historical dictionaries and an in-game language library |
+| Fictional languages | — | Three simulated language branches, discoverable monolingual documents |
 
 The comparison refers to APD's upstream baseline rather than every other version or fork of SPD.
 
@@ -66,6 +66,11 @@ Regional generation includes streets and interiors, machinery, underground passa
 
 The dungeon is also populated by more than hostile monsters. NPC quests, neutral groups, camps, travelers, gifts, collective reactions and migrating creatures add encounters outside conventional combat. Some events use run history, the local calendar or weather data; most of the game does not depend on these external events.
 
+Six new rings and six Tarot forms can be unlocked through the Walking Castle encounter. The experimental gigantism ring changes the hero’s footprint and allows wall demolition. The JPM2 registry now contains 3,275 recoverable addresses; the Bytecode ability and information ring draw from this expanded registry. These additions require in-game testing.
+
+**Gigantism hotfix:** The rare ring now uses weighted footprint routing, edge-based stairs and vision, automatic loot/chest collection, and +4 backpack slots per bonus (paginated). Hunger increases by 5% per bonus; automatic wall demolition has no separate hunger charge. Protected terrain is not demolished.
+
+
 ## Replayability and challenges
 
 APD extends the native badge system with profile-wide unlocks, completion marks and conditional content. Hard mode adds regional enemies and encounters. Seven additional challenge flags complement the nine native ones:
@@ -78,13 +83,13 @@ Challenges can change the environment, the selection of regions, loot containers
 
 ## Ancient languages and archaeology
 
-The world of APD has its own writing system and three related constructed languages (L1, L2 and L3), developed from a common proto-language through a Python simulation spanning 3,980 fictional years. The simulation models sound changes, borrowing, semantic change, archaic vocabulary and grammatical evolution.
+APD has its own writing system and three related constructed languages, L1, L2 and L3, developed in a simulation spanning 3,980 fictional years.
 
-The game includes six historical dictionaries at years 2700 and 3980, containing **240,102 lexical records** (including obsolete forms) across **40,389 semantic concepts**. Ancient inscriptions and research notes invite players to interpret fragments of the world's history without a supplied complete translation.
+Players find physical pages of the L2 primer, grammar, phonetics, introductory monolingual dictionary, literature and research notes in the dungeon. Discovered pages are collected in the journal. Undiscovered text is not accessible. There is no in-game automatic translator, gloss lookup or sentence constructor.
 
-The main-menu language library provides local dictionary lookup, historical comparisons, phonetic variants, inscription analysis and a simple sentence constructor. L2 editions include a primer, introductory explanatory dictionary, grammar, phonetics, an abridged opening of Chekhov's *The Cherry Orchard* and an adaptation of Lermontov's *The Sail*. Native-language texts do not include parallel Russian translations; optional research notes offer clues.
+Six historical lexicon snapshots (240,102 records) and analysis utilities are retained exclusively in `tools/languages`, outside game assets. See the [developer guide](docs/languages/README.md).
 
-The library is an initial edition: its large semantic-relations index is not a complete explanatory dictionary, and the translator is not a general-purpose literary translator. Many source glosses are English. See the [language tools guide](docs/languages/README.md) for the offline CLI.
+The journal separates lore from documents, records regional introductions, classifies items and creatures, and automatically registers newly discovered types.
 
 ## Programming inside the dungeon
 
@@ -153,6 +158,10 @@ When reporting a bug, include the APD release, platform, seed, floor/branch, her
 - **Pixel Dungeon** — Oleg Dolya (Watabou).
 - **Shattered Pixel Dungeon** — Evan Debenham and its contributors; the upstream foundation of this fork.
 - **APD** — independent modifications, game design, content and tools. Development includes AI-assisted work; the fork does not represent the upstream developer or their development policy.
-- **Open English WordNet 2025** — semantic source material, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see [language data attribution](core/src/main/assets/apd/language/ATTRIBUTION.txt).
+- **Open English WordNet 2025** — semantic source material, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see [language data attribution](tools/languages/data/ATTRIBUTION.txt).
 
 The game source retains the original copyright notices and GNU GPL v3-or-later terms. See [LICENSE.txt](LICENSE.txt) and the relevant third-party asset notices. The unmodified [upstream README](README_UPSTREAM.md) is preserved for attribution and context; its contribution, AI and support policies describe Shattered Pixel Dungeon, not APD. Please direct fork-specific reports to the APD project rather than to upstream developers.
+
+### V7 additions: Heretic
+
+The Beggar and Doomed have three tier-III talents each. The Doomed can stack weapon and armor curses without a count cap. Defeating the Chimera grants an alternative class-armor awakening reward.

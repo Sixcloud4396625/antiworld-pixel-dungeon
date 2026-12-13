@@ -35,14 +35,15 @@ public final class AncientMobs {
         {spriteClass=AncientSprite.Vampire.class;stats(300,13,23,23,15,5,25,20);state=PASSIVE;flying=true;properties.add(Property.BOSS);properties.add(Property.UNDEAD);}
         public int phase(){return phase;}
         private void wake(){if(phase==0){phase=1;state=HUNTING;Dungeon.level.seal();BossHealthBar.assignBoss(this);}}
-        @Override public int attackProc(Char ch,int damage){int hit=super.attackProc(ch,damage);HP=Math.min(HT,HP+Math.max(0,hit)/2);return hit;}
+        private int bloodHeal(int damage){return Math.max(0,damage)/(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()&&clock%12<4?1:2);}
+        @Override public int attackProc(Char ch,int damage){int hit=super.attackProc(ch,damage);HP=Math.min(HT,HP+bloodHeal(hit));return hit;}
         @Override public void damage(int damage,Object src){if(phase==0)wake();if(src instanceof BonusBuffs.CausticSlime)damage*=4;if(phase==1&&HP-damage<=HT/2){damage=Math.max(0,HP-HT/2);}super.damage(damage,src);if(isAlive()&&phase==1&&HP<=HT/2){phase=2;flying=false;}}
         @Override protected boolean act(){
             Level l=Dungeon.level;
             if(phase==0){if(l.distance(pos,Dungeon.hero.pos)<=8)wake();spend(TICK);return true;}
             if(l.map[pos]==Terrain.ANCIENT_SLUDGE){damage(2,new BonusBuffs.CausticSlime());if(!isAlive())return true;}
             if(paralysed>0)return super.act();
-            if(pending.length>0){HP=Math.min(HT,HP+TelegraphedAttackAPI.hit(pending,this,Random.NormalIntRange(17,27))/2);pending=new int[0];spend(TICK);return true;}
+            if(pending.length>0){HP=Math.min(HT,HP+bloodHeal(TelegraphedAttackAPI.hit(pending,this,Random.NormalIntRange(17,27))));pending=new int[0];spend(TICK);return true;}
             if(seesHero()){
                 clock++;
                 if(phase==2&&clock%4==0){pending=TelegraphedAttackAPI.slash(l,pos,Dungeon.hero.pos,8);if(pending.length>0){TelegraphedAttackAPI.warn(pending);spend(TICK);return true;}}

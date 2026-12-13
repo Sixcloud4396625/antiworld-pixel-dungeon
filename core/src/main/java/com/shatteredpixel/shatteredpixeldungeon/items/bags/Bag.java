@@ -200,7 +200,7 @@ public class Bag extends Item implements Iterable<Item> {
 			return true;
 		} else if (item.stackable) {
 			for (Item i : items) {
-				if (item.isSimilar( i )) {
+				if (i.canMerge(item)) {
 					return true;
 				}
 			}

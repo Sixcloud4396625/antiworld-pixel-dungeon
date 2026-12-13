@@ -135,6 +135,7 @@ public class Tengu extends Mob {
 
 	@Override
 	public void damage(int dmg, Object src) {
+        if(com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.tenguProtected(this))return;
 		if (!Dungeon.level.mobs.contains(this)){
 			return;
 		}
@@ -253,7 +254,9 @@ public class Tengu extends Mob {
 	protected boolean synchronousShocker(){return false;}
 	private boolean hardSplit;
     private int hardJump;
+    @Override public boolean isInvulnerable(Class effect){return com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.tenguProtected(this)||super.isInvulnerable(effect);}
     @Override protected boolean act(){
+        if(com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.tengu(this)){spend(TICK);return true;}
         if(DifficultyAPI.hard()&&!(this instanceof Harikoto)&&state==HUNTING&&paralysed==0&&++hardJump>=HardRules.TENGU_JUMP_INTERVAL){hardJump=0;jump();spend(TICK);return true;}
         return super.act();
     }

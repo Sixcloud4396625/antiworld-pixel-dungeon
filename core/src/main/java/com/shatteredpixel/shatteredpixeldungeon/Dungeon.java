@@ -256,7 +256,7 @@ public class Dungeon {
         com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.reset();LimitedDrops.reset();Notes.reset();chapters.clear();com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedHuntressAPI.reset();
         Ghost.Quest.reset();Wandmaker.Quest.reset();Blacksmith.Quest.reset();Imp.Quest.reset();
         Random.pushGenerator(seed+1);SpecialRoom.initForRun();SecretRoom.initForRun();Generator.fullReset();Random.popGenerator();
-        Statistics.deepestFloor=1;Statistics.amuletObtained=false;
+        Statistics.deepestFloor=1;Statistics.amuletObtained=false;depth=com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.startingDepth();
         if(hero.buff(AscensionChallenge.class)!=null)hero.buff(AscensionChallenge.class).detach();
         Level l=newLevel();switchLevel(l,l.entrance());
     }
@@ -266,6 +266,8 @@ public class Dungeon {
         tarotResets.clear();
         debugRun = com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.consumeNextRun();
 		MetaGame.beginRun();
+        com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.begin();
+        com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.reset();
 		RouteGame.beginRun();
 		ContentGame.beginRun();
         com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.reset();
@@ -274,6 +276,7 @@ public class Dungeon {
 
 		initialVersion = version = Game.versionCode;
 		challenges = SPDSettings.challenges();
+        if (com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) challenges = com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyProfile.minimumChallenges(challenges, Challenges.MASKS, seed);
 		mobsToChampion = 1;
 
 		Actor.clear();
@@ -324,6 +327,12 @@ public class Dungeon {
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );
+        if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.baby())hero.STR=12;
+        if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()){
+            hero.HTBoost+=5;hero.updateHT(true);
+            new com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst().collect();
+            new com.shatteredpixel.shatteredpixeldungeon.items.bags.RagnarokBag().collect();
+        }
         com.shatteredpixel.shatteredpixeldungeon.jdollar.ProgrammingChallenge.giveTerminal(hero);
 	}
 
@@ -350,8 +359,8 @@ public class Dungeon {
 				generatedLevels.add(depth + 1000 * branch);
 			}
 
-			if (depth > Statistics.deepestFloor && RouteGame.mainProgression(branch)) {
-				Statistics.deepestFloor = depth;
+			if (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(depth) > Statistics.deepestFloor && RouteGame.mainProgression(branch)) {
+                Statistics.deepestFloor = com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(depth);
 
 				if (Statistics.qualifiedForNoKilling) {
 					Statistics.completedWithNoKilling = true;
@@ -364,8 +373,17 @@ public class Dungeon {
 		Statistics.qualifiedForBossRemainsBadge = false;
 		
 		level.create();
+        if (level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RagnarokExtraLevel) {
+            if (branch==0) Statistics.qualifiedForNoKilling=true;
+            Statistics.qualifiedForBossChallengeBadge=false;
+            return level;
+        }
+        if (com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active() && depth==1 && branch==0) {
+            com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition t=level.getTransition(com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.SURFACE);
+            if(t!=null && t.type==com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.SURFACE){t.type=com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_ENTRANCE;t.destDepth=com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokDepthRules.before(1);t.destBranch=0;t.destType=com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.REGULAR_EXIT;}
+        }
         // Final desert and crypt deliberately have no incidental shops or population.
-        if (level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.FinalDesertLevel) {
+        if (com.shatteredpixel.shatteredpixeldungeon.debug.DevToolsAPI.labActive() || level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.FinalDesertLevel) {
             RouteGame.validateLevel(level);
         } else {
 		RouteGame.decorate(level);
@@ -401,7 +419,7 @@ public class Dungeon {
 	}
 
 	public static long seedForDepth(int depth, int branch){
-		if (branch >= 2) return tarotSeed(RouteGame.seed(seed, depth, branch),depth,branch);
+		if (branch >= 2 || com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.extra(depth)) return tarotSeed(RouteGame.seed(seed, depth, branch),depth,branch);
 		int lookAhead = depth;
 		lookAhead += 30*branch; //Assumes depth is always 1-30, and branch is always 0 or higher
 
@@ -434,12 +452,12 @@ public class Dungeon {
 		if (Dungeon.hero != null && Dungeon.hero.buff(AscensionChallenge.class) != null){
 			return 26;
 		} else {
-			return depth;
+			return com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.base(depth);
 		}
 	}
 
 	public static boolean interfloorTeleportAllowed(){
-		if (branch >= 2 || Dungeon.level.locked
+		if (branch >= 2 || com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.extra(depth) || Dungeon.level.locked
 				|| Dungeon.level instanceof MiningLevel || Dungeon.level instanceof VaultLevel
 				|| (Dungeon.hero != null && Dungeon.hero.belongings.getItem(Amulet.class) != null)){
 			return false;
@@ -465,10 +483,18 @@ public class Dungeon {
 		
 		Dungeon.level = level;
 		hero.pos = pos;
-        com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.arrive(level);
+        hero.giantFootprintLevel=null;hero.giantFootprintSize=1;
+        if (!(level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RagnarokExtraLevel)) com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.arrive(level);
         if(level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ParadiseLevel){for(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff b:hero.buffs())if(b.type==com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.buffType.NEGATIVE)b.detach();}
 		RouteGame.migrateEntry(level);
-        com.shatteredpixel.shatteredpixeldungeon.levels.JDollarNotePlacement.place(level);
+        if (!(level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RagnarokExtraLevel)) {
+            com.shatteredpixel.shatteredpixeldungeon.levels.JDollarNotePlacement.place(level);
+            com.shatteredpixel.shatteredpixeldungeon.levels.AncientDocumentPlacement.place(level);
+        }
+        for(String id:com.shatteredpixel.shatteredpixeldungeon.content.RegionIntroAPI.ids()) if(RouteGame.context().event("intro."+id))
+            com.shatteredpixel.shatteredpixeldungeon.journal.Document.INTROS.findPage("fork_"+id);
+        String currentIntro=com.shatteredpixel.shatteredpixeldungeon.content.RegionIntroAPI.region(level);
+        if(currentIntro!=null) com.shatteredpixel.shatteredpixeldungeon.journal.Document.INTROS.findPage("fork_"+currentIntro);
         if (InterlevelScene.mode != InterlevelScene.Mode.CONTINUE
                 && InterlevelScene.mode != InterlevelScene.Mode.RESURRECT
                 && InterlevelScene.mode != InterlevelScene.Mode.RESET) {
@@ -476,6 +502,7 @@ public class Dungeon {
         }
 		RouteGame.arrived();
         if (InterlevelScene.mode == InterlevelScene.Mode.DESCEND || InterlevelScene.mode == InterlevelScene.Mode.FALL) {
+            com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MinerArtifacts.descend(hero);
             com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BonusBuffs.EmotionalDamage harm=hero.buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BonusBuffs.EmotionalDamage.class);
             if(harm!=null)harm.onDescent();
         }
@@ -513,7 +540,7 @@ public class Dungeon {
 		hero.viewDistance = light == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
 		
 		hero.curAction = hero.lastAction = null;
-
+        com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.grow(hero);
 		observe();
 		try {
 			saveAll();
@@ -530,7 +557,7 @@ public class Dungeon {
 	}
 
 	public static void dropToChasm( Item item ) {
-		int depth = droppedKey(Dungeon.depth + 1, Dungeon.branch);
+		int depth = droppedKey(com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.below(Dungeon.depth,Dungeon.branch), Dungeon.branch);
 		ArrayList<Item> dropped = Dungeon.droppedItems.get( depth );
 		if (dropped == null) {
 			Dungeon.droppedItems.put( depth, dropped = new ArrayList<>() );
@@ -656,6 +683,8 @@ public class Dungeon {
             bundle.put("infinity_cycle",infinityCycle);
             int[] tarotData=new int[tarotResets.size()*2];int tarotIndex=0;for(var e:tarotResets.entrySet()){tarotData[tarotIndex++]=e.getKey();tarotData[tarotIndex++]=e.getValue();}bundle.put("tarot_resets",tarotData);
 			MetaGame.storeRun(bundle);
+            com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.store(bundle);
+            com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.store(bundle);
             com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedHuntressAPI.store(bundle);
 			bundle.put( MOBS_TO_CHAMPION, mobsToChampion );
 			bundle.put( HERO, hero );
@@ -787,6 +816,8 @@ public class Dungeon {
 		daily = bundle.getBoolean( DAILY );
 		dailyReplay = bundle.getBoolean( DAILY_REPLAY );
 		MetaGame.restoreRun(bundle);
+        com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.restore(bundle);
+        com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.restore(bundle);
 		ContentGame.restore(bundle);
         com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.WorldPopulation.restore(bundle);
         com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedHuntressAPI.restore(bundle);
@@ -872,6 +903,7 @@ public class Dungeon {
 		}
 		
 		Notes.restoreFromBundle( bundle );
+        com.shatteredpixel.shatteredpixeldungeon.journal.AncientDocuments.migrateNotes();
 		
 		hero = null;
 		hero = (Hero)bundle.get( HERO );
@@ -988,7 +1020,9 @@ public class Dungeon {
 		level.updateFieldOfView(hero, level.heroFOV);
 
 		int x = hero.pos % level.width();
-		int y = hero.pos / level.width();
+        int y = hero.pos / level.width();
+        int n=com.shatteredpixel.shatteredpixeldungeon.content.GiantHeroAPI.size(hero,level);
+        if(n>1)dist+=n;
 	
 		//left, right, top, bottom
 		int l = Math.max( 0, x - dist );

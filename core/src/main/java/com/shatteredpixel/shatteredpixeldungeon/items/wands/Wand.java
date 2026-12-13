@@ -567,7 +567,7 @@ public abstract class Wand extends Item {
 		curCharges += n;
 		
 		//30% chance to be cursed
-		if (Random.Float() < 0.3f) {
+		if (Random.Float() < 0.3f * com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEpoch.factor(com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero)) {
 			setCursed(true);
 		}
 

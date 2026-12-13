@@ -80,7 +80,7 @@ public class HornOfPlenty extends Artifact {
 			actions.add(AC_SNACK);
 			actions.add(AC_EAT);
 		}
-		if (isEquipped( hero ) && level() < levelCap && !curseDisablesEffect()) {
+		if (isEquipped( hero ) && canGainLevel() && !curseDisablesEffect()) {
 			actions.add(AC_STORE);
 		}
 		return actions;
@@ -200,7 +200,7 @@ public class HornOfPlenty extends Artifact {
 
 		if ( isEquipped( Dungeon.hero ) ){
 			if (!curseDisablesEffect()) {
-				if (level() < levelCap)
+				if (canGainLevel())
 					desc += "\n\n" +Messages.get(this, "desc_hint");
 			} else {
 				desc += "\n\n" +Messages.get(this, "desc_cursed");
@@ -225,7 +225,7 @@ public class HornOfPlenty extends Artifact {
 	}
 	
 	public void gainFoodValue( Food food ){
-		if (level() >= 10) return;
+		if (!canGainLevel()) return;
 		
 		storedFoodEnergy += food.energy;
 		//Pasties and phantom meat are worth two upgrades instead of 1.5, meat pies are worth 4 instead of 3!
@@ -236,11 +236,11 @@ public class HornOfPlenty extends Artifact {
 		}
 		if (storedFoodEnergy >= Hunger.HUNGRY){
 			int upgrades = storedFoodEnergy / (int)Hunger.HUNGRY;
-			upgrades = Math.min(upgrades, 10 - level());
+			upgrades = Math.min(upgrades, remainingLevels());
 			upgrade(upgrades);
 			Catalog.countUse(HornOfPlenty.class);
 			storedFoodEnergy -= upgrades * Hunger.HUNGRY;
-			if (level() == 10){
+			if (!canGainLevel()){
 				storedFoodEnergy = 0;
 				GLog.p( Messages.get(this, "maxlevel") );
 			} else {
@@ -346,4 +346,8 @@ public class HornOfPlenty extends Artifact {
 			}
 		}
 	};
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = 5 + level()/2;
+    }
 }

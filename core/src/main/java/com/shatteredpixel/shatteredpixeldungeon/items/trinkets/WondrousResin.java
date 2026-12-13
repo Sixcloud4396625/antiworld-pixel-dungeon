@@ -33,7 +33,7 @@ public class WondrousResin extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 10(16) -> 15(31) -> 20(51)
-		return 10+5*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(10, 5, level());
 	}
 
 	@Override
@@ -61,7 +61,7 @@ public class WondrousResin extends Trinket {
 
 	public static float positiveCurseEffectChance(int level ){
 		if (level >= 0){
-			return 0.25f + 0.25f * level;
+			return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.chance(0.25f + 0.25f * level) : 0.25f + 0.25f * level;
 		} else {
 			return 0;
 		}
@@ -73,7 +73,7 @@ public class WondrousResin extends Trinket {
 
 	public static float extraCurseEffectChance( int level ){
 		if (level >= 0){
-			return 0.125f + 0.125f * level;
+			return com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.chance(0.125f + 0.125f * level) : 0.125f + 0.125f * level;
 		} else {
 			return 0;
 		}

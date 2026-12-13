@@ -62,13 +62,14 @@ public class Food extends Item {
 	@Override
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = hero.ghostForm?new ArrayList<>():super.actions( hero );
-		if(!com.shatteredpixel.shatteredpixeldungeon.actors.hero.MechanicalHunterAPI.robot(hero))actions.add( AC_EAT );
+		if(!com.shatteredpixel.shatteredpixeldungeon.actors.hero.MechanicalHunterAPI.robot(hero)&&!com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rawForbidden(this))actions.add( AC_EAT );
         else if(hero.hasTalent(Talent.BURN))actions.add("BURN_FOOD");
 		return actions;
 	}
 	
 	@Override
 	public void execute( Hero hero, String action ) {
+        if(AC_EAT.equals(action)&&com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rawForbidden(this)){GLog.w(Messages.get(com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.class,"raw_forbidden"));return;}
         if("BURN_FOOD".equals(action)){com.shatteredpixel.shatteredpixeldungeon.actors.hero.Alpha30Talents.burn(hero,this);return;}
         if(com.shatteredpixel.shatteredpixeldungeon.actors.hero.MechanicalHunterAPI.robot(hero)&&AC_EAT.equals(action))return;
         if(!com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.canEat(hero)||(hero.ghostForm&&!AC_EAT.equals(action)))return;
@@ -92,7 +93,7 @@ public class Food extends Item {
             if(iron>0)Buff.prolong(hero,com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedHeroAPI.EatingGuard.class,time);
             hero.spend(time);
 
-			Talent.onFoodEaten(hero, energy, this);
+			Talent.onFoodEaten(hero, energy*com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.foodFactor(this), this);
 			
 			Statistics.foodEaten++;
 			Badges.validateFoodEaten();
@@ -100,7 +101,9 @@ public class Food extends Item {
 		}
 	}
 
-	protected void eatSFX(){
+	@Override public String name(){return com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.foodName(this,super.name());}
+
+    protected void eatSFX(){
 		Sample.INSTANCE.play( Assets.Sounds.EAT );
 	}
 
@@ -118,7 +121,7 @@ public class Food extends Item {
 	}
 	
 	protected void satisfy( Hero hero ){
-		float foodVal = energy*com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.foodFactor(hero,this);
+		float foodVal = energy*com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.foodFactor(this)*com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.foodFactor(hero,this);
 		if (Dungeon.isChallenged(Challenges.NO_FOOD)){
 			foodVal /= 3f;
 		}

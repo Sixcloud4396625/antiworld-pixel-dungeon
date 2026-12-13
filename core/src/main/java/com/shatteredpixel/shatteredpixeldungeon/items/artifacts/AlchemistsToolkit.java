@@ -63,7 +63,7 @@ public class AlchemistsToolkit extends Artifact {
 		ArrayList<String> actions = super.actions( hero );
 		if (isEquipped( hero ) && !curseDisablesEffect() && hero.buff(MagicImmune.class) == null) {
 			actions.add(AC_BREW);
-			if (level() < levelCap) {
+			if (canGainLevel()) {
 				actions.add(AC_ENERGIZE);
 			}
 		}
@@ -92,7 +92,7 @@ public class AlchemistsToolkit extends Artifact {
 			else if (Dungeon.energy < 6)        GLog.w( Messages.get(this, "need_energy") );
 			else {
 
-				final int maxLevels = Math.min(levelCap - level(), Dungeon.energy/6);
+				final int maxLevels = Math.min(remainingLevels(), Dungeon.energy/6);
 
 				String[] options;
 				if (maxLevels > 1){
@@ -228,7 +228,7 @@ public class AlchemistsToolkit extends Artifact {
 		public boolean act() {
 
 			if (warmUpDelay > 0){
-				if (level() == 10){
+				if (level() >= 10){
 					warmUpDelay = 0;
 				} else if (warmUpDelay == 101){
 					warmUpDelay = 100f;

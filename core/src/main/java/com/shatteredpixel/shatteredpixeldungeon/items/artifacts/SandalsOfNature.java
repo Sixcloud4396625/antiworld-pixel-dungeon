@@ -198,12 +198,12 @@ public class SandalsOfNature extends Artifact {
 	@Override
 	public String name() {
 		if (level() == 0)   return super.name();
-		else                return Messages.get(this, "name_" + level());
+		else                return Messages.get(this, "name_" + Math.min(3, level()));
 	}
 
 	@Override
 	public String desc() {
-		String desc = Messages.get(this, "desc_" + (level()+1));
+		String desc = Messages.get(this, "desc_" + (Math.min(3, level())+1));
 
 		if ( isEquipped ( Dungeon.hero ) ) {
 			desc += "\n\n";
@@ -237,6 +237,8 @@ public class SandalsOfNature extends Artifact {
 		else if (level() >= 2)  image = ItemSpriteSheet.ARTIFACT_GREAVES;
 		return super.upgrade();
 	}
+
+	private int availableSeedTypes(){ return Math.max(1, seedChargeReqs.size()-1); }
 
 	public boolean canUseSeed(Item item){
 		return item instanceof Plant.Seed
@@ -314,7 +316,7 @@ public class SandalsOfNature extends Artifact {
 		@Override
 		public void onSelect( Item item ) {
 			if (item != null && item instanceof Plant.Seed) {
-				if (level() < 3) seeds.add(0, item.getClass());
+				if (canGainLevel()) seeds.add(0, item.getClass());
 				curSeedEffect = item.getClass();
 
 				Hero hero = Dungeon.hero;
@@ -323,7 +325,8 @@ public class SandalsOfNature extends Artifact {
 				hero.busy();
 				hero.spend( Actor.TICK );
 				//needs 3/5/7 seeds to upgrade to +3/+6/+10
-				if (seeds.size() >= 3+(level()*2)){
+				if (canGainLevel() && seeds.size() >= Math.min(
+                        com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok() ? availableSeedTypes() : Integer.MAX_VALUE, 3L+2L*level())){
 					seeds.clear();
 					upgrade();
 					Catalog.countUses(SandalsOfNature.class, level() == 3 ? 4 : 3);
@@ -381,4 +384,8 @@ public class SandalsOfNature extends Artifact {
 		}
 	};
 
+
+    @Override protected void refreshRagnarokLevel() {
+        image = level() >= 3 ? ItemSpriteSheet.ARTIFACT_GREAVES : level() == 2 ? ItemSpriteSheet.ARTIFACT_BOOTS : level() == 1 ? ItemSpriteSheet.ARTIFACT_SHOES : ItemSpriteSheet.ARTIFACT_SANDALS;
+    }
 }

@@ -15,7 +15,7 @@ public final class TemporalStasisAPI {
  public static void leave(Level l,Char ch,int old){if(l instanceof ParadiseCityLevel&&ch==com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero&&old!=ch.pos&&l.map[old]==Terrain.SKY_CLOUD)((ParadiseCityLevel)l).collapse(old,true);if(AncientEncounterRules.wakesMagmaOnDeparture(old,ch.pos,ch.flying,ch instanceof AncientExpansionMobs.Miner)&&l.map[old]==Terrain.STASIS_MAGMA)touch(l,old);}
  public static void touch(Level l,int cell){if(l==null||cell<0||cell>=l.length())return;int t=l.map[cell];if(!dormant(t))return;
   if(t==Terrain.STASIS_MAGMA){change(l,cell,Terrain.MAGMA);return;}
-  if(t==Terrain.STASIS_GRASS){change(l,cell,Terrain.HIGH_GRASS);HighGrass.trample(l,cell);change(l,cell,Terrain.FURROWED_GRASS);return;}
+  if(t==Terrain.STASIS_GRASS){HighGrass.trampleFrozen(l,cell);return;}
   int liquid=t>=Terrain.STASIS_SLUDGE?Terrain.ANCIENT_SLUDGE:Terrain.WATER;change(l,cell,liquid);
   if(t==Terrain.STASIS_WATER_WILD||t==Terrain.STASIS_SLUDGE_WILD)LiquidSpreadAPI.spread(l,cell,liquid);
  }

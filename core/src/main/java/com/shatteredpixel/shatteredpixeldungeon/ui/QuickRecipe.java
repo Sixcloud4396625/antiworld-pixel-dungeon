@@ -397,6 +397,9 @@ public class QuickRecipe extends Component {
 				result.add(new QuickRecipe(new ElixirOfDragonsBlood.Recipe()));
 				result.add(new QuickRecipe(new ElixirOfFeatherFall.Recipe()));
 				result.add(new QuickRecipe(new ElixirOfMight.Recipe()));
+                for (com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.BetrayerExtracts.ExtractRecipe recipe : com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.BetrayerExtracts.recipes()) {
+                    if (recipe.unlocked()) result.add(new QuickRecipe(recipe));
+                }
 				return result;
 			case 8:
 				result.add(new QuickRecipe(new UnstableSpell.Recipe(), new ArrayList<>(Arrays.asList(new Scroll.PlaceHolder(), new  Runestone.PlaceHolder())), new UnstableSpell()));

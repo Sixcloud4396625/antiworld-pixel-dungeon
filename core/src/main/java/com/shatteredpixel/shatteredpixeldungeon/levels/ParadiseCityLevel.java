@@ -14,7 +14,7 @@ public class ParadiseCityLevel extends AncientExpansionLevel {
  @Override public String tilesTex(){return "environment/tiles_paradise_city.png";}
  @Override public String waterTex(){return Assets.Environment.WATER_SEWERS;}
  @Override public void playLevelMusic(){com.watabou.noosa.audio.Music.INSTANCE.play(Assets.Music.PARADISE_CITY,true);}
- @Override protected boolean build(){SkyIslandGraphAPI g=new SkyIslandGraphAPI(Random.Long());setSize(g.w,g.h);int[] t={Terrain.CHASM,Terrain.EMPTY,Terrain.SKY_CLOUD,Terrain.SKY_AIR,Terrain.SKY_LILY,Terrain.SKY_SPENT_LILY};for(int p=0;p<length();p++)map[p]=t[g.cells[p]];
+ @Override protected boolean build(){SkyIslandGraphAPI g=new SkyIslandGraphAPI(Random.Long(),com.shatteredpixel.shatteredpixeldungeon.routes.RagnarokRoutes.active());setSize(g.w,g.h);int[] t={Terrain.CHASM,Terrain.EMPTY,Terrain.SKY_CLOUD,Terrain.SKY_AIR,Terrain.SKY_LILY,Terrain.SKY_SPENT_LILY};for(int p=0;p<length();p++)map[p]=t[g.cells[p]];
   // Solid outer boundary keeps native pathfinding and tile stitching in bounds.
   for(int p=0;p<length();p++)if(p%width()==0||p%width()==width()-1||p/width()==0||p/width()==height()-1)map[p]=Terrain.WALL;
   map[g.entry]=Terrain.ENTRANCE;map[g.exit]=Terrain.EXIT;

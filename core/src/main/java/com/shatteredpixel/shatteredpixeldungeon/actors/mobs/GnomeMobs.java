@@ -78,7 +78,7 @@ public final class GnomeMobs {
    if(pending){pending=false;GnomeOptics.fire(pos,shotAngle,disintegrate,disintegrate?34:20,this);spend(TICK);cooldown=1;return true;}
    boolean phase=GnomeOpticsRules.phaseTwo(HP,HT);turns++;
    if(turns%28==0&&teleportAway()){spend(TICK);return true;}
-   if(phase&&turns%7==0){ArrayList<Integer> cells=new ArrayList<>();Level l=Dungeon.level;for(int p=0;p<l.length();p++)if(l.insideMap(p)&&l.distance(p,Dungeon.hero.pos)>1&&l.distance(p,pos)<=8&&l.passable[p])cells.add(p);Random.shuffle(cells);for(int p:cells)if(GnomeOptics.place(l,p,Random.Int(2)==0,GnomeOpticsRules.aimNormal(GnomeOpticsRules.angle(pos,p,l.width()),GnomeOpticsRules.angle(p,Dungeon.hero.pos,l.width())),0,true,Dungeon.hero.pos,pos)){spend(TICK);return true;}}
+   if((phase||com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok())&&turns%(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()?4:7)==0){ArrayList<Integer> cells=new ArrayList<>();Level l=Dungeon.level;for(int p=0;p<l.length();p++)if(l.insideMap(p)&&l.distance(p,Dungeon.hero.pos)>1&&l.distance(p,pos)<=8&&l.passable[p])cells.add(p);Random.shuffle(cells);for(int p:cells)if(GnomeOptics.place(l,p,Random.Int(2)==0,GnomeOpticsRules.aimNormal(GnomeOpticsRules.angle(pos,p,l.width()),GnomeOpticsRules.angle(p,Dungeon.hero.pos,l.width())),0,true,Dungeon.hero.pos,pos)){spend(TICK);return true;}}
    if(cooldown>0)cooldown--;
    if(cooldown==0&&Dungeon.hero.isAlive()){
     boolean dis=phase&&Random.Int(2)==0;double a=choose(dis);

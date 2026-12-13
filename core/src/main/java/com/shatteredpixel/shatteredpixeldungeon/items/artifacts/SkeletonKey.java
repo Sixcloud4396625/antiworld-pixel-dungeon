@@ -114,13 +114,13 @@ public class SkeletonKey extends Artifact {
 
 	//levels when used, with bonus xp for opening locks that could be opened with keys
 	public void gainExp( int xpGain ){
-		if (level() == levelCap){
+		if (!canGainLevel()){
 			return;
 		}
 
 		exp += xpGain;
-		if (exp > 4+level()){
-			exp -= 4+level();
+		if (exp > com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(4, 1, level())){
+			exp -= com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(4, 1, level());
 			upgrade();
 			GLog.p(Messages.get(this, "levelup"));
 			Catalog.countUse(SkeletonKey.class);
@@ -635,4 +635,8 @@ public class SkeletonKey extends Artifact {
 			tracked.restore(bundle.contains(TRACKED) ? bundle.getIntArray(TRACKED) : null);
 		}
 	}
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = 3 + level()/2;
+    }
 }

@@ -1174,7 +1174,7 @@ public class Badges {
 	}
 	
 	private static void displayBadge( Badge badge ) {
-        if (Dungeon.debugRun) return;
+        if (Dungeon.debugRun || com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.baby()) return;
 
 		if (badge == null || (badge.type != BadgeType.JOURNAL && !Dungeon.customSeedText.isEmpty())) {
 			return;
@@ -1214,7 +1214,7 @@ public class Badges {
 	
 	public static void unlock( Badge badge ){
         if(badge==null)return;
-        if (Dungeon.debugRun) return;
+        if (Dungeon.debugRun || com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.baby()) return;
 		if (!isUnlocked(badge) && (badge.type == BadgeType.JOURNAL || Dungeon.customSeedText.isEmpty())){
 			global.add( badge );
 			saveNeeded = true;

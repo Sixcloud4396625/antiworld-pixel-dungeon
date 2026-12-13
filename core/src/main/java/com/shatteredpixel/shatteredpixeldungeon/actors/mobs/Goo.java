@@ -105,6 +105,7 @@ public class Goo extends Mob {
 
 	@Override
 	public boolean act() {
+        if(com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.goo(this)){spend(TICK);return true;}
 
 		if (state != HUNTING && pumpedUp > 0){
 			pumpedUp = 0;

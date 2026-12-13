@@ -92,6 +92,7 @@ public class IceGolem extends Mob {
         if (pending != null) {
             resolveAttack(); spend(TICK); return true;
         }
+        if (com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.frost(this)) {spend(TICK);return true;}
         if (state == HUNTING && Dungeon.hero.isAlive() && Dungeon.hero.invisible <= 0) {
             if(DifficultyAPI.hard()&&mobilePhase()&&--waveCooldown<=0&&Dungeon.level.distance(pos,Dungeon.hero.pos)<=2){
                 for(Char ch:new ArrayList<>(Actor.chars()))if(ch!=this&&Dungeon.level.distance(pos,ch.pos)<=2){

@@ -31,7 +31,9 @@ public class HostileNPC extends Mob {
     private int turns;
     private ArrayList<Item> stock=new ArrayList<>();
     {alignment=Alignment.ENEMY;state=HUNTING;EXP=0;lootChance=0;defenseSkill=10;}
-    public HostileNPC(){}
+    // The journal constructs a default instance without a source NPC. The default role is GHOST.
+    // Restore and live conversion still select the actual role in setup().
+    public HostileNPC(){spriteClass=GhostSprite.class;}
     private HostileNPC(Role role, Mob original){this.role=role;pos=original.pos;HP=HT=role==Role.MERCHANT||role==Role.WANDMAKER?120:role==Role.SMITH?230:role==Role.IMP?100:1;setup();}
     private void setup(){switch(role){case GHOST:spriteClass=GhostSprite.class;flying=true;break;case SKELETON:spriteClass=ChainedSkeletonSprite.class;break;case MERCHANT:spriteClass=ShopkeeperSprite.class;break;case WANDMAKER:spriteClass=WandmakerSprite.class;break;case SMITH:spriteClass=BlacksmithSprite.class;break;case IMP:spriteClass=ImpSprite.class;break;default:spriteClass=RatKingSprite.class;}if(!immortal())properties.add(Property.MINIBOSS);}
     private void giveShield(){shieldGiven=true;Buff.affect(this,WandmakerShield.class).setShield(80);}

@@ -9,7 +9,9 @@ public final class RouteRegistry<F> {
     // SPD uses depth as a scaling/visual coordinate. Branches 0 and 1 are native.
     public static final int MAX_NATIVE_DEPTH=26, MAX_DEPTH=40, MAX_BRANCH=1000000;
     public static boolean validAddress(int depth,int branch){
-        return branch>=0&&branch<=MAX_BRANCH&&depth>=1&&depth<=(branch<2?MAX_NATIVE_DEPTH:branch==66?MAX_DEPTH:29);
+        // Reserved address range for inserted Ragnarok floors (see RagnarokDepthRules).
+        if (depth > 100 && depth <= 140) depth -= 100;
+        return (depth==0&&branch==999)||branch>=0&&branch<=MAX_BRANCH&&depth>=1&&depth<=(branch<2?MAX_NATIVE_DEPTH:branch==66?MAX_DEPTH:29);
     }
     public static String id(String value) {
         if (value == null || !value.matches("[A-Za-z0-9_.-]+"))

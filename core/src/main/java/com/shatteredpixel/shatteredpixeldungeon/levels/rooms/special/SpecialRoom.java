@@ -135,6 +135,12 @@ public abstract class SpecialRoom extends Room {
                 MinedPassageRoom.class, StoneBarrierRoom.class, AttractionPortalRoom.class)) {
             if (!runSpecials.contains(type)) runSpecials.add(type);
         }
+        for(int i=0;i<com.shatteredpixel.shatteredpixeldungeon.content.PrisonRewards.ROOMS.length;i++){
+            Class<? extends Room> type=com.shatteredpixel.shatteredpixeldungeon.content.PrisonRewards.ROOMS[i];
+            if(com.shatteredpixel.shatteredpixeldungeon.content.PrisonRewards.room(i)){
+                if(!runSpecials.contains(type))runSpecials.add(type);
+            }else runSpecials.remove(type);
+        }
         floorSpecials = (ArrayList<Class<?extends Room>>) runSpecials.clone();
 		
 		//laboratory rooms spawn on floor 3 or 4 each chapter

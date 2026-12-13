@@ -291,7 +291,7 @@ public class LloydsBeacon extends Artifact {
 
 	@Override
 	public Item upgrade() {
-		if (level() == levelCap) return this;
+		if (!canGainLevel()) return this;
 		chargeCap ++;
 		GLog.p( Messages.get(this, "levelup") );
 		return super.upgrade();
@@ -317,7 +317,7 @@ public class LloydsBeacon extends Artifact {
 		@Override
 		public boolean act() {
 			if (charge < chargeCap && !curseDisablesEffect() && Regeneration.regenOn()) {
-				partialCharge += 1 / (100f - (chargeCap - charge)*10f);
+				partialCharge += 1 / com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.delay(100f - (chargeCap - charge)*10f);
 
 				while (partialCharge >= 1) {
 					partialCharge --;
@@ -334,4 +334,8 @@ public class LloydsBeacon extends Artifact {
 			return true;
 		}
 	}
+
+    @Override protected void refreshRagnarokLevel() {
+        chargeCap = com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.nonNegative(3L + level());
+    }
 }

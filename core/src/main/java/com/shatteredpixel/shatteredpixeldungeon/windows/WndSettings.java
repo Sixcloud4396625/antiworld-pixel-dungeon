@@ -1085,6 +1085,9 @@ public class WndSettings extends WndTabbed {
 	}
 
 	private static class LangsTab extends Component{
+        private static boolean fullAPD(Languages lang){
+            return lang == Languages.ENGLISH || lang == Languages.RUSSIAN;
+        }
 
 		final static int COLS_P = 3;
 		final static int COLS_L = 6;
@@ -1111,23 +1114,14 @@ public class WndSettings extends WndTabbed {
 
 			final ArrayList<Languages> langs = new ArrayList<>(Arrays.asList(Languages.values()));
 
-			Languages nativeLang = Languages.matchLocale(Locale.getDefault());
-			langs.remove(nativeLang);
-			//move the native language to the top.
-			langs.add(0, nativeLang);
-
-			final Languages currLang = Messages.lang();
-
-			txtLangInfo = PixelScene.renderTextBlock(6);
-			String info = "_" + Messages.titleCase(currLang.nativeName()) + "_ - ";
-			if (currLang == Languages.ENGLISH) info += "This is the source language, written by the developer.";
-			else if (currLang.status() == Languages.Status.O_COMPLETE) info += Messages.get(this, "completed");
-			else if (currLang.status() == Languages.Status.__UNREVIEW) info += Messages.get(this, "unreviewed");
-			else if (currLang.status() == Languages.Status.X_UNFINISH) info += Messages.get(this, "unfinished");
-			txtLangInfo.text(info);
-
-			if (currLang.status() == Languages.Status.__UNREVIEW) txtLangInfo.setHightlighting(true, CharSprite.WARNING);
-			else if (currLang.status() == Languages.Status.X_UNFINISH) txtLangInfo.setHightlighting(true, CharSprite.NEGATIVE);
+            // APD's translation coverage is independent of upstream SPD review status.
+            langs.remove(Languages.ENGLISH);
+            langs.remove(Languages.RUSSIAN);
+            langs.add(0, Languages.RUSSIAN);
+            langs.add(0, Languages.ENGLISH);
+            final Languages currLang = Messages.lang();
+            txtLangInfo = PixelScene.renderTextBlock(6);
+            txtLangInfo.text(Messages.get(this, "apd_legend"));
 			add(txtLangInfo);
 
 			sep2 = new ColorBlock(1, 1, 0xFF000000);
@@ -1162,18 +1156,9 @@ public class WndSettings extends WndTabbed {
 						});
 					}
 				};
-				if (currLang == langs.get(i)){
-					btn.textColor(TITLE_COLOR);
-				} else {
-					switch (langs.get(i).status()) {
-						case X_UNFINISH:
-							btn.textColor(0x888888);
-							break;
-						case __UNREVIEW:
-							btn.textColor(0xBBBBBB);
-							break;
-					}
-				}
+                if (currLang == langs.get(i)) btn.textColor(TITLE_COLOR);
+                else if (fullAPD(langs.get(i))) btn.textColor(0xFFFFFF);
+                else btn.textColor(0xBBBBBB);
 				lanBtns[i] = btn;
 				add(btn);
 			}
@@ -1182,7 +1167,7 @@ public class WndSettings extends WndTabbed {
 			add(sep3);
 
 			txtTranifex = PixelScene.renderTextBlock(5);
-			txtTranifex.text(Messages.get(this, "transifex"));
+			txtTranifex.text(Messages.get(this, "apd_credits"));
 			add(txtTranifex);
 
 			if (currLang != Languages.ENGLISH) {

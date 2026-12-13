@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
+import com.shatteredpixel.shatteredpixeldungeon.items.PrisonCardinal;
 import com.shatteredpixel.shatteredpixeldungeon.items.LiquidMetal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Stylus;
 import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
@@ -150,7 +151,7 @@ public enum Catalog {
 	TIPPED_DARTS,
 	BREWS_ELIXIRS,
 	SPELLS,
-	MISC_CONSUMABLES, TAROT;
+	MISC_CONSUMABLES, TAROT, INGREDIENTS, REMAINS, DRINKS, COMPONENTS, SHARDS, QUEST_ITEMS, BOSS_REWARDS, CURRENCY, KEYS, CONTAINERS, CLASS_EQUIPMENT, CURSED_ENCHANTMENTS, CURSED_GLYPHS, FUTHARK;
 
 	//tracks whether an item has been collected while identified
 	private final LinkedHashMap<Class<?>, Boolean> seen = new LinkedHashMap<>();
@@ -207,6 +208,8 @@ public enum Catalog {
 		ENCHANTMENTS.addItems(Weapon.Enchantment.common);
 		ENCHANTMENTS.addItems(Weapon.Enchantment.uncommon);
 		ENCHANTMENTS.addItems(Weapon.Enchantment.rare);
+        ENCHANTMENTS.addItems(com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Spiders.class,com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.BloodRain.class);
+        FUTHARK.addItems(com.shatteredpixel.shatteredpixeldungeon.items.futhark.FutharkRune.TYPES);
 		ENCHANTMENTS.addItems(Weapon.Enchantment.curses);
 
 		GLYPHS.addItems(Armor.Glyph.common);
@@ -266,7 +269,7 @@ public enum Catalog {
 				IronKey.class, GoldenKey.class, CrystalKey.class, WornKey.class,
 				TrinketCatalyst.class, Stylus.class, Torch.class, Honeypot.class, Ankh.class,
 				CorpseDust.class, Embers.class, CeremonialCandle.class, DarkGold.class, EscapeCrystal.class, VaultBeacon.class, DwarfToken.class, ImpStatue.class,
-				GooBlob.class, TengusMask.class, MetalShard.class, KingsCrown.class,
+				GooBlob.class, TengusMask.class, MetalShard.class, KingsCrown.class, PrisonCardinal.class,
 				LiquidMetal.class, ArcaneResin.class,
 				SealShard.class, BrokenStaff.class, CloakScrap.class, BowFragment.class, BrokenHilt.class, TornPage.class);
 
@@ -284,12 +287,14 @@ public enum Catalog {
 		equipmentCatalogs.add(ARTIFACTS);
 		equipmentCatalogs.add(TRINKETS);
 		equipmentCatalogs.add(MISC_EQUIPMENT);
+        equipmentCatalogs.add(CONTAINERS);equipmentCatalogs.add(CLASS_EQUIPMENT);equipmentCatalogs.add(CURSED_ENCHANTMENTS);equipmentCatalogs.add(CURSED_GLYPHS);
 	}
 
 	public static ArrayList<Catalog> consumableCatalogs = new ArrayList<>();
 	static {
 		consumableCatalogs.add(POTIONS);
         consumableCatalogs.add(TAROT);
+        consumableCatalogs.add(FUTHARK);
 		consumableCatalogs.add(SCROLLS);
 		consumableCatalogs.add(SEEDS);
 		consumableCatalogs.add(STONES);
@@ -300,10 +305,22 @@ public enum Catalog {
 		consumableCatalogs.add(TIPPED_DARTS);
 		consumableCatalogs.add(BREWS_ELIXIRS);
 		consumableCatalogs.add(SPELLS);
-		consumableCatalogs.add(MISC_CONSUMABLES);
+		consumableCatalogs.add(INGREDIENTS);consumableCatalogs.add(REMAINS);consumableCatalogs.add(DRINKS);
+        consumableCatalogs.add(COMPONENTS);consumableCatalogs.add(SHARDS);consumableCatalogs.add(QUEST_ITEMS);
+        consumableCatalogs.add(BOSS_REWARDS);consumableCatalogs.add(CURRENCY);consumableCatalogs.add(KEYS);
+        consumableCatalogs.add(MISC_CONSUMABLES);
 	}
 	
-	public static boolean isSeen(Class<?> cls){
+	/** Reclassification preserves discovery and counters even if called after restore. */
+    public static void move(Catalog destination,Class<?> c){
+        if(destination.seen.containsKey(c))return;
+        for(Catalog old:values())if(old.seen.containsKey(c)){
+            boolean found=old.seen.remove(c);int uses=old.useCount.remove(c);
+            destination.seen.put(c,found);destination.useCount.put(c,uses);return;
+        }
+        destination.addItems(c);
+    }
+    public static boolean isSeen(Class<?> cls){
 		for (Catalog cat : values()) {
 			if (cat.seen.containsKey(cls)) {
 				return cat.seen.get(cls);
@@ -314,6 +331,7 @@ public enum Catalog {
 	
 	public static void setSeen(Class<?> cls){
         if (com.shatteredpixel.shatteredpixeldungeon.Dungeon.debugRun) return;
+        ForkJournal.ensureItem(cls);
 		for (Catalog cat : values()) {
 			if (cat.seen.containsKey(cls) && !cat.seen.get(cls)) {
 				cat.seen.put(cls, true);
@@ -338,6 +356,7 @@ public enum Catalog {
 
 	public static void countUses(Class<?> cls, int uses){
         if (com.shatteredpixel.shatteredpixeldungeon.Dungeon.debugRun) return;
+        ForkJournal.ensureItem(cls);
 		for (Catalog cat : values()) {
 			if (cat.useCount.containsKey(cls) && cat.useCount.get(cls) != Integer.MAX_VALUE) {
 				cat.useCount.put(cls, cat.useCount.get(cls)+uses);
@@ -393,6 +412,7 @@ public enum Catalog {
 			int[] uses = bundle.getIntArray(CATALOG_USES);
 
 			for (int i = 0; i < classes.length; i++){
+                ForkJournal.ensureItem(classes[i]);
 				for (Catalog cat : values()) {
 					if (cat.seen.containsKey(classes[i])) {
 						cat.seen.put(classes[i], seen[i]);

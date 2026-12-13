@@ -4,7 +4,7 @@ Use: python tools/languages/build_library.py PATH_TO/output_large
 """
 import argparse, collections, json, sqlite3, csv, pathlib, hashlib
 ROOT=pathlib.Path(__file__).resolve().parents[2]
-AS=ROOT/'core/src/main/assets/apd/language'; DOC=ROOT/'docs/languages'
+AS=ROOT/'tools/languages/data'; DOC=ROOT/'docs/languages'
 SIGNS='swT𐍐F𐍕𐡀𐡟𐤈𐤇ᛃᛒᛟςϘΩUuũ𐍥𐡐𐡔'; DIGITS='sTwᛒᛟςΩ𐍕𐡟F'
 def tsv(path,rows):
     with path.open('w',encoding='utf8',newline='') as f:

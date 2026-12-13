@@ -91,16 +91,21 @@ public final class AddressReconstructor {
     }
     // Package-visible for tests of the portable SHA3 backend and corrupted data.
     static Result recover(String key, JpmFragmentBook.Entry e, boolean portableSha3) {
+        return recover(key,e,portableSha3,null);
+    }
+    public static Result recover(String key,java.util.function.LongConsumer progress){return recover(key,JpmFragmentBook.entry(key),false,progress);}
+    private static Result recover(String key,JpmFragmentBook.Entry e,boolean portableSha3,java.util.function.LongConsumer progress){
         Block[] blocks = blocks(e);
         StringBuilder prefix = new StringBuilder(16);
         long[] attempts = {0}; long maximum = 0;
         for (Block b : blocks) {
             checkInterrupted();
             maximum += b.maximum;
-            prefix.append(search(key, prefix.toString(), b, attempts, portableSha3));
+            prefix.append(search(key, prefix.toString(), b, attempts, portableSha3,progress));
         }
         String address = prefix.toString();
         if (!JpmHash.address(address).equals(e.hash)) throw new IllegalStateException("JPM2 full hash mismatch: " + key);
+        if(progress!=null)progress.accept(attempts[0]);
         return new Result(address, attempts[0], maximum);
     }
     public static long maximum(String key) {
@@ -108,7 +113,7 @@ public final class AddressReconstructor {
         for (Block b : blocks(JpmFragmentBook.entry(key))) count += b.maximum;
         return count;
     }
-    private static String search(String key, String previous, Block b, long[] attempts, boolean portableSha3) {
+    private static String search(String key, String previous, Block b, long[] attempts, boolean portableSha3, java.util.function.LongConsumer progress) {
         MessageDigest provider = null;
         try {
             if (!(portableSha3 && b.algorithm.startsWith("SHA3-"))) provider = MessageDigest.getInstance(b.algorithm);
@@ -121,7 +126,7 @@ public final class AddressReconstructor {
             int[] digits = new int[b.pools.length];
             for (int i = 0; i < digits.length; i++) input[fixed.length+i] = (byte)b.pools[i].charAt(0);
             while (true) {
-                if ((attempts[0]++ & 255) == 0) checkInterrupted();
+                if ((attempts[0]++ & 255) == 0){checkInterrupted();if(progress!=null)progress.accept(attempts[0]);}
                 byte[] hash = provider == null ? JpmHash.sha3(input, b.target.length) : provider.digest(input);
                 if (MessageDigest.isEqual(hash, b.target)) {
                     return new String(input, fixed.length, digits.length, StandardCharsets.US_ASCII);

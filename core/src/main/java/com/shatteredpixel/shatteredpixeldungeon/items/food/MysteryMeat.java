@@ -44,7 +44,7 @@ public class MysteryMeat extends Food {
 	@Override
 	protected void satisfy(Hero hero) {
 		super.satisfy(hero);
-		effect(hero);
+		if(com.shatteredpixel.shatteredpixeldungeon.difficulty.TimeEffectsAPI.rotten(this)){Buff.affect(hero,Poison.class).set(8);Buff.affect(hero,com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze.class).set(10);}else effect(hero);
 	}
 
 	public int value() {

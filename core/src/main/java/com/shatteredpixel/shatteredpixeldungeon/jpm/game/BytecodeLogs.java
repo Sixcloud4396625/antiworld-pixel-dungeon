@@ -18,6 +18,7 @@ public final class BytecodeLogs {
     public static Future<String> submit(long seed) {
         return WORKER.submit(() -> next(new Random(seed)));
     }
+    public static Future<String> submitAddress(long seed){return WORKER.submit(()->leak(new Random(seed),1000));}
     public static void cancel(Future<String> pending) {
         if (pending != null) { pending.cancel(true); WORKER.purge(); }
     }
@@ -29,7 +30,7 @@ public final class BytecodeLogs {
         return rank >= 2 ? 12 + rng.nextInt(47) : 30 + rng.nextInt(81);
     }
     static int category(int roll) {
-        return roll < 45 ? 0 : roll < 65 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : 4;
+        return roll < 20 ? 0 : roll < 35 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : 4;
     }
     public static String next(Random rng) {
         int instruction = 1000 + rng.nextInt(49000);

@@ -5,7 +5,7 @@ public class GreatMinesLevel extends AncientExpansionLevel {
  @Override public void playLevelMusic(){com.watabou.noosa.audio.Music.INSTANCE.play(locked?Assets.Music.CAVES_BOSS:Assets.Music.CAVES_TENSE,true);}
  @Override public String tilesTex(){return "environment/tiles_great_mines.png";}
  @Override public String waterTex(){return Assets.Environment.WATER_CAVES;}
- @Override public Mob createMob(){switch(Random.Int(3)){case 0:return new AncientExpansionMobs.FrozenGnoll();case 1:return new AncientExpansionMobs.SleepySpider();default:return new AncientExpansionMobs.Miner();}}
+ @Override public Mob createMob(){Mob m;switch(Random.Int(3)){case 0:m=new AncientExpansionMobs.FrozenGnoll();break;case 1:m=new AncientExpansionMobs.SleepySpider();break;default:m=new AncientExpansionMobs.Miner();}return com.shatteredpixel.shatteredpixeldungeon.content.PrisonRewards.replace(this,m);}
  public static class Arena extends GreatMinesLevel {
   @Override protected boolean arena(){return true;}
   @Override public void restoreFromBundle(com.watabou.utils.Bundle b){

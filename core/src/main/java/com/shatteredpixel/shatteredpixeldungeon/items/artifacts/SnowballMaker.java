@@ -21,7 +21,7 @@ public class SnowballMaker extends Artifact {
             if(c==null||!h.isAlive()||!isEquipped(h)||curseDisablesEffect()||charge<=0||!Dungeon.level.insideMap(c)||!Dungeon.level.heroFOV[c]||c==h.pos)return;
             Char target=Actor.findChar(c);if(target==null)target=JasgMobs.targetAt(c);if(target==null||target.alignment!=Char.Alignment.ENEMY)return;
             charge--;Char hit=JasgMobs.snowball(h.pos,c,h,2+level()/3,JasgRules.chill(level()),level()>=9);
-            if(hit!=null&&hit.alignment==Char.Alignment.ENEMY&&level()<10&&++exp>=JasgRules.hits(level())){exp=0;upgrade();}updateQuickslot();h.spendAndNext(1f);
+            if(hit!=null&&hit.alignment==Char.Alignment.ENEMY&&canGainLevel()&&++exp>=com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.progressCost(5, 2, level())){exp=0;upgrade();}updateQuickslot();h.spendAndNext(1f);
         }});
     }
     @Override protected ArtifactBuff passiveBuff(){return new Recharger();}

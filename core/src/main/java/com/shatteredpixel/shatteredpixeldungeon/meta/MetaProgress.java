@@ -5,7 +5,9 @@ import java.util.function.Predicate;
 
 /** GPL-3.0-or-later. Platform-independent registry and profile state. */
 public final class MetaProgress {
-    public enum Difficulty { NORMAL, HARD }
+    public enum Difficulty { BABY, EASY, NORMAL, HARD, RAGNAROK;
+        public boolean hardRules(){ return this == HARD || this == RAGNAROK; }
+    }
     public enum Mark { NONE, NORMAL, HARD }
 
     /** A run event uses stable IDs, independent of translated names or depth. */
@@ -21,13 +23,20 @@ public final class MetaProgress {
     public static final class Unlock {
         public final String id;
         private final Predicate<Event> condition;
+        // Optional presentation metadata; never used to grant rewards.
+        public final String eventId, heroId;
+        public final boolean hardOnly;
         public Unlock(String id, Predicate<Event> condition) {
+            this(id, condition, null, null, false);
+        }
+        public Unlock(String id, Predicate<Event> condition, String eventId, String heroId, boolean hardOnly) {
             this.id = key(id); this.condition = Objects.requireNonNull(condition);
+            this.eventId = eventId; this.heroId = heroId; this.hardOnly = hardOnly;
         }
         /** Reusable class-specific unlock rule. */
         public static Unlock forHeroEvent(String id, String eventId, String heroId) {
             String event = key(eventId), hero = key(heroId);
-            return new Unlock(id, e -> e.id.equals(event) && e.hero.equals(hero));
+            return new Unlock(id, e -> e.id.equals(event) && e.hero.equals(hero), event, hero, false);
         }
     }
     private final Set<String> deferredMarks = new HashSet<>();
@@ -45,6 +54,7 @@ public final class MetaProgress {
     public void registerUnlock(Unlock rule) {
         if (unlocks.putIfAbsent(rule.id, rule) != null) throw new IllegalArgumentException("Duplicate unlock: " + rule.id);
     }
+    public Unlock unlockDefinition(String id) { return unlocks.get(id); }
     public boolean hasMark(String id) { return marks.containsKey(id); }
     public Set<String> markIds() { Set<String> visible=new LinkedHashSet<>(marks.keySet());visible.removeAll(deferredMarks);return Collections.unmodifiableSet(visible); }
     public Set<String> unlockIds() { return Collections.unmodifiableSet(new LinkedHashSet<>(unlocks.keySet())); }
@@ -75,8 +85,8 @@ public final class MetaProgress {
 
     /** Evaluate all predicates before writing rewards, so a failed rule cannot leave partial progress. */
     public boolean record(Event event) {
-        if (!event.eligible) return false;
-        Mark grade = event.difficulty == Difficulty.HARD ? Mark.HARD : Mark.NORMAL;
+        if (!event.eligible || event.difficulty == Difficulty.BABY) return false;
+        Mark grade = event.difficulty.hardRules() ? Mark.HARD : Mark.NORMAL;
         List<String> nextMarks = new ArrayList<>(), nextUnlocks = new ArrayList<>();
         for (Map.Entry<String,String> definition : marks.entrySet()) {
             if (!definition.getValue().equals(event.id)) continue;
@@ -113,8 +123,7 @@ public final class MetaProgress {
         earned.clear(); earned.putAll(next); opened.clear(); opened.addAll(nextUnlocks);
     }
     public static Difficulty readDifficulty(String id) {
-        if ("HARD".equals(id)) return Difficulty.HARD;
-        return Difficulty.NORMAL;
+        try { return Difficulty.valueOf(id); } catch (RuntimeException e) { return Difficulty.NORMAL; }
     }
     private static String key(String id) {
         if (id == null || !id.matches("[a-zA-Z0-9_.-]+")) throw new IllegalArgumentException("Invalid stable ID: " + id);

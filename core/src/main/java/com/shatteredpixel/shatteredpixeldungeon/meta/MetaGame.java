@@ -49,10 +49,10 @@ public final class MetaGame {
     public static MetaProgress.Difficulty selectedDifficulty() { return selected; }
     public static MetaProgress.Difficulty runDifficulty() { return run; }
     public static boolean selectDifficulty(MetaProgress.Difficulty value) {
-        if (value == null || (value == MetaProgress.Difficulty.HARD && !hardAvailable())) return false;
+        if (value == null) return false;
         selected = value; return true;
     }
-    public static void beginRun() { run = Dungeon.daily || Dungeon.dailyReplay || (selected == MetaProgress.Difficulty.HARD && !hardAvailable()) ? MetaProgress.Difficulty.NORMAL : selected; }
+    public static void beginRun() { run = Dungeon.daily || Dungeon.dailyReplay ? MetaProgress.Difficulty.NORMAL : selected; }
     public static void storeRun(Bundle bundle) { bundle.put(DIFFICULTY, run.name()); }
     public static void restoreRun(Bundle bundle) {
         run = bundle.contains(DIFFICULTY) ? MetaProgress.readDifficulty(bundle.getString(DIFFICULTY)) : MetaProgress.Difficulty.NORMAL;
@@ -62,8 +62,8 @@ public final class MetaGame {
     /** Older active saves already have route facts even before the mark was registered. */
     public static synchronized void migrateAlienVictories(){
         if(Dungeon.hero==null||Dungeon.hero.heroClass==null||Dungeon.debugRun||Dungeon.daily||Dungeon.dailyReplay||Dungeon.customSeedText==null||!Dungeon.customSeedText.isEmpty()||!load())return;
-        if(run==MetaProgress.Difficulty.HARD&&!hardAvailable())return;
-        for(String id:new String[]{"alien_guardian","old_commander","last_survivor"})if(RouteGame.context().event("boss."+id))dirty|=profile.record(new MetaProgress.Event("boss."+id,Dungeon.hero.heroClass.name(),run,true));
+        if(run==MetaProgress.Difficulty.BABY)return;
+        for(String id:new String[]{"alien_guardian","old_commander","last_survivor","walking_castle","sleeping_vampire","ancient_chimera","great_autominer"})if(RouteGame.context().event("boss."+id))dirty|=profile.record(new MetaProgress.Event("boss."+id,Dungeon.hero.heroClass.name(),run,true));
         flush();
     }
     public static synchronized void registerUnlock(MetaProgress.Unlock unlock) { profile.registerUnlock(unlock); }
@@ -98,6 +98,7 @@ public final class MetaGame {
             }
         }
     }
+    public static synchronized MetaProgress.Unlock unlockDefinition(String id) { return profile.unlockDefinition(id); }
     public static synchronized Set<String> markIds() { return profile.markIds(); }
     public static synchronized Set<String> unlockIds() {
         Set<String> ids = new LinkedHashSet<>(nativeUnlocks.keySet()); ids.addAll(profile.unlockIds()); return ids;
@@ -135,8 +136,8 @@ public final class MetaGame {
         RouteGame.recordEvent(id);
         if (Dungeon.debugRun || Dungeon.daily || Dungeon.dailyReplay
                 || Dungeon.customSeedText == null || !Dungeon.customSeedText.isEmpty()
-                || (run == MetaProgress.Difficulty.HARD && !hardAvailable()) || !load()) return;
-        if (run == MetaProgress.Difficulty.HARD && id.startsWith("boss.")) dirty |= hardBossWins.add(id.substring(5));
+                || run == MetaProgress.Difficulty.BABY || !load()) return;
+        if (run.hardRules() && id.startsWith("boss.")) dirty |= hardBossWins.add(id.substring(5));
         Set<String> before = new HashSet<>(Arrays.asList(profile.exportUnlocks()));
         dirty |= profile.record(new MetaProgress.Event(id, Dungeon.hero.heroClass.name(), run, true));
         if (first && id.equals("boss.dwarf_king")) {

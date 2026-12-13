@@ -47,7 +47,7 @@ public final class TearsBosses {
     public static class Gardener extends Base {
         {spriteClass=TearsSprite.Gardener.class;stats(480,24,40,34,23,14,0,30);}
         private boolean defeated;
-        @Override protected boolean act(){GardenerBossLevel l=(GardenerBossLevel)Dungeon.level;activate();if(paralysed>0)return super.act();if(warned.length>0)return strike(32);if(Random.Int(3)==0)return super.act();int h=Dungeon.hero.pos;
+        @Override protected boolean act(){GardenerBossLevel l=(GardenerBossLevel)Dungeon.level;activate();if(paralysed>0)return super.act();if(warned.length>0)return strike(32);if(com.shatteredpixel.shatteredpixeldungeon.bosses.RagnarokBossAPI.specialReady(this,5)){for(int c:com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.freeCells(Dungeon.hero.pos,3))if(Random.Int(2)==0)l.sow(c);spend(TICK);return true;}if(Random.Int(3)==0)return super.act();int h=Dungeon.hero.pos;
             switch(Random.Int(5)){
                 case 0:{int c=l.free(1);if(c>=0&&Actor.findChar(c)==null){int old=pos;pos=c;l.occupyCell(this);if(sprite!=null){spend(TICK);sprite.jump(old,c,8f,.3f,()->next());return false;}}break;}
                 case 1:for(int i=0;i<12;i++){int c=l.free(1);if(c>=0)l.sow(c);}break;

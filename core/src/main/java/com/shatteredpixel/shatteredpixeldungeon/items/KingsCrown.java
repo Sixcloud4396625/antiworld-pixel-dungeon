@@ -70,6 +70,8 @@ public class KingsCrown extends Item {
 		super.execute( hero, action );
 
 		if (action.equals(AC_WEAR)) {
+            // Both armor-awakening rewards share a single unlock per run.
+            if(hero.armorAbility!=null){GLog.w(Messages.get(this,"already_awakened"));return;}
             if(hero.armorAbility instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.Crown33)return;
             if(hero.armorAbility!=null && (com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedRogueAPI.rogue(hero)||com.shatteredpixel.shatteredpixeldungeon.actors.hero.TaintedHuntressAPI.huntress(hero)))return;
 
@@ -98,6 +100,8 @@ public class KingsCrown extends Item {
 	}
 	
 	public void upgradeArmor(Hero hero, Armor armor, ArmorAbility ability) {
+        // The no-item WndChooseAbility path is kept intact for old saves.
+        if((this instanceof PrisonCardinal||hero.belongings.contains(this))&&hero.armorAbility!=null)return;
 
 		detach(hero.belongings.backpack);
 		Catalog.countUse( getClass() );

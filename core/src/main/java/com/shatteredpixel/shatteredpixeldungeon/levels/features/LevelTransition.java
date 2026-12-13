@@ -47,6 +47,9 @@ public class LevelTransition extends Rect implements Bundlable {
 	public int centerCell;
 	// Optional stable identifiers; absent on original SPD stairs.
 	public String forkRoute, forkAnchor, forkReserved;
+    // Route metadata for intermediate Ragnarok floors.
+    public String ragnarokRoute;
+    public Type ragnarokType;
 
 	//for bundling
 	public LevelTransition(){
@@ -139,7 +142,9 @@ public class LevelTransition extends Rect implements Bundlable {
 		bundle.put(DEST_DEPTH, destDepth);
 		bundle.put(DEST_BRANCH, destBranch);
 		bundle.put(DEST_TYPE, destType);
-		if (forkRoute != null) bundle.put("fork_route", forkRoute);
+		if (ragnarokRoute != null) bundle.put("rag_route", ragnarokRoute);
+        if (ragnarokType != null) bundle.put("rag_type", ragnarokType);
+        if (forkRoute != null) bundle.put("fork_route", forkRoute);
 		if (forkAnchor != null) bundle.put("fork_anchor", forkAnchor);
         if(forkReserved!=null)bundle.put("fork_reserved",forkReserved);
 	}
@@ -157,7 +162,9 @@ public class LevelTransition extends Rect implements Bundlable {
 		destDepth = bundle.getInt(DEST_DEPTH);
 		destBranch = bundle.getInt(DEST_BRANCH);
 		if (bundle.contains(DEST_TYPE)) destType = bundle.getEnum(DEST_TYPE, Type.class);
-		forkRoute = bundle.contains("fork_route") ? bundle.getString("fork_route") : null;
+		ragnarokRoute = bundle.contains("rag_route") ? bundle.getString("rag_route") : null;
+        ragnarokType = bundle.contains("rag_type") ? bundle.getEnum("rag_type",Type.class) : null;
+        forkRoute = bundle.contains("fork_route") ? bundle.getString("fork_route") : null;
 		forkAnchor = bundle.contains("fork_anchor") ? bundle.getString("fork_anchor") : null;
         forkReserved=bundle.contains("fork_reserved")?bundle.getString("fork_reserved"):null;
 	}

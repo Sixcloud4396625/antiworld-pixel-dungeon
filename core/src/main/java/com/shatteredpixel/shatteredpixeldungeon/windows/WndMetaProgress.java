@@ -27,17 +27,9 @@ public final class WndMetaProgress {
                 + "\n" + msg("unlock_count", MetaGame.unlockedCount(), MetaGame.unlockIds().size())
                 + "\n" + msg("dwarf_wins",MetaGame.dwarfWins())
                 + "\n" + msg(MetaGame.gameCompleted() ? "complete" : "incomplete");
-        show(new WndOptions(msg("title"), description, msg("marks"), msg("unlocks"), msg("difficulty")) {
+        show(new WndOptions(msg("title"), description, msg("marks"), msg("unlocks")) {
             @Override protected void onSelect(int index) {
-                if (index == 0) heroes(); else if (index == 1) unlocks(); else difficulty();
-            }
-        });
-    }
-    public static void difficulty() {
-        show(new WndOptions(msg("difficulty"), msg("difficulty_desc")+"\n\n"+msg(MetaGame.selectedDifficulty()==MetaProgress.Difficulty.HARD?"hard":"normal"), msg("normal"), msg(MetaGame.hardAvailable() ? "hard" : "hard_locked")) {
-            @Override protected boolean enabled(int i) { return i == 0 || MetaGame.hardAvailable(); }
-            @Override protected void onSelect(int i) {
-                MetaGame.selectDifficulty(i == 0 ? MetaProgress.Difficulty.NORMAL : MetaProgress.Difficulty.HARD);
+                if (index == 0) heroes(); else if (index == 1) unlocks();
             }
         });
     }
@@ -64,6 +56,7 @@ public final class WndMetaProgress {
         show(new Rows(Messages.titleCase(hero.title()), lines, colors));
     }
     public static String unlockLabel(String id){
+        if(com.shatteredpixel.shatteredpixeldungeon.content.DjinnRewards.isNothing(id))return msg("nothing",com.shatteredpixel.shatteredpixeldungeon.content.DjinnRewards.hero(id).title());
         String localized=msg("unlock_"+id);
         if(!Messages.NO_TEXT_FOUND.equals(localized)&&!id.equals(localized))return localized;
         Class<?> type=com.shatteredpixel.shatteredpixeldungeon.content.ContentGame.itemClassForUnlock(id);
@@ -75,13 +68,7 @@ public final class WndMetaProgress {
         String text = msg(key); return Messages.NO_TEXT_FOUND.equals(text) ? fallback : text;
     }
     private static void unlocks() {
-        List<String> lines = new ArrayList<>(); List<Integer> colors = new ArrayList<>();
-        for (String id : MetaGame.unlockIds()) {
-            boolean unlocked = MetaGame.isUnlocked(id);
-            lines.add(unlockLabel(id) + ": " + msg(unlocked ? "opened" : "locked"));
-            colors.add(unlocked ? 0xffdd88 : 0x999999);
-        }
-        show(new Rows(msg("unlocks"), lines, colors));
+        show(new WndUnlockBook());
     }
     private static final class Rows extends Window {
         Rows(String title, List<String> lines, List<Integer> colors) { this(title, lines, colors, 0); }

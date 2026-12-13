@@ -33,7 +33,7 @@ public class PetrifiedSeed extends Trinket {
 	@Override
 	protected int upgradeEnergyCost() {
 		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+		return com.shatteredpixel.shatteredpixeldungeon.difficulty.RagnarokUpgradeRules.energy(6, 2, level());
 	}
 
 	@Override
@@ -69,6 +69,7 @@ public class PetrifiedSeed extends Trinket {
 	//stones: 25/50/75/100%
 	//seeds:  75/58/38/25%
 	public static float stoneInsteadOfSeedChance( int level ){
+        if (level > 4 && com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()) return Math.min(1f, 1.25f/(1f+.25f*4/3f)+.05f*(level-4));
 		switch (level){
 			default:
 				return 0;
