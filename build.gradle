@@ -15,8 +15,11 @@ allprojects {
         appPackageName = 'com.spdfork.game'
 
         //Full releases gets +2 on version code, needed for an F-Droid quirk
-        appVersionCode = 1038
-        appVersionName = '4.0.3-ALPHA36.2' + ((findProperty('apdDev') ?: 'false').toString().toBoolean() ? '-DEV' : '')
+        appVersionCode = 1050
+        appVersionName = '8.0-TEST03-HF07' + ((findProperty('apdDev') ?: 'false').toString().toBoolean() ? '-DEV' : '')
+
+        // Package tools require a three-part numeric version, without the DEV/ALPHA suffix.
+        appPackageVersion = (appVersionName.tokenize('-').first().tokenize('.') + ['0', '0']).take(3).join('.')
 
         appJavaCompatibility = JavaVersion.VERSION_11
 

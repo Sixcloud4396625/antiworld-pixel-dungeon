@@ -195,7 +195,7 @@ public class HeroSelectScene extends PixelScene {
 		infoButton.setSize(20, 21);
 		add(infoButton);
 
-		for (HeroClass cl : HeroClass.values()){
+		for (HeroClass cl : HeroClass.publicHeroes()){
 			HeroBtn button = new HeroBtn(cl);
 			add(button);
 			heroBtns.add(button);
@@ -407,7 +407,8 @@ public class HeroSelectScene extends PixelScene {
 		add(fadeResetter);
 		resetFade();
 
-		if (GamesInProgress.selectedClass != null){
+		if (GamesInProgress.selectedClass == HeroClass.ARCHAEOLOGIST) GamesInProgress.selectedClass=null;
+        if (GamesInProgress.selectedClass != null){
 			setSelectedHero(GamesInProgress.selectedClass);
 		}
 
@@ -860,7 +861,7 @@ public class HeroSelectScene extends PixelScene {
             
 
 			int unlockedCount = 0;
-			for (HeroClass cls : HeroClass.values()){
+			for (HeroClass cls : HeroClass.publicHeroes()){
 				if (cls.isUnlocked()) unlockedCount++;
 			}
 
@@ -875,7 +876,7 @@ public class HeroSelectScene extends PixelScene {
 
 							HeroClass randomCls;
 							do {
-								randomCls = Random.oneOf(HeroClass.values());
+								randomCls = Random.oneOf(HeroClass.publicHeroes());
 							} while (!randomCls.isUnlocked());
 							setSelectedHero(randomCls);
 							GamesInProgress.randomizedClass = true;
@@ -975,7 +976,7 @@ public class HeroSelectScene extends PixelScene {
 						if (chkHero.checked()){
 							HeroClass randomCls;
 							do {
-								randomCls = Random.oneOf(HeroClass.values());
+								randomCls = Random.oneOf(HeroClass.publicHeroes());
 							} while (!randomCls.isUnlocked());
 							setSelectedHero(randomCls);
 							GamesInProgress.randomizedClass = true;

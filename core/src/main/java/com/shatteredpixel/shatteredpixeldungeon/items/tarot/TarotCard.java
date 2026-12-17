@@ -40,10 +40,15 @@ public abstract class TarotCard extends Item {
  @Override public int value(){return 40*quantity();}
  @Override public ArrayList<String> actions(Hero h){ArrayList<String> a=super.actions(h);a.add("READ");return a;}
  @Override public void execute(Hero h,String action){super.execute(h,action);if(!"READ".equals(action)||!h.belongings.contains(this))return;if(this instanceof Chariot){((Chariot)this).choose(h);return;} if(this instanceof Empress){((Empress)this).choose(h);return;} consume(h);apply(h);if(h.isAlive() && !(this instanceof Death) && !(this instanceof ReversedHangedMan) && (!(this instanceof ReversedDeath) || h.HP>0))h.spendAndNext(1);}
+ public boolean archaeologyReplay(Hero h,int cell){
+  if(this instanceof Chariot){Level l=Dungeon.level;if(l.passable[cell]&&Actor.findChar(cell)==null){ScrollOfTeleportation.appear(h,cell);l.occupyCell(h);Dungeon.observe();GameScene.updateFog();}return false;}
+  if(this instanceof Empress)return false;
+  apply(h);return this instanceof Death||this instanceof ReversedHangedMan;
+ }
  protected abstract void apply(Hero h);
  /** Upright and reversed arcana are explicit classes, not a property of the item's stack. */
  public final boolean upright(){return !getClass().getSimpleName().startsWith("Reversed");}
- protected final void consume(Hero h){detach(h.belongings.backpack);Catalog.countUse(getClass());AncientCityEventAPI.wake(Dungeon.level,h.pos,AncientCityEventAPI.Reason.ARCANA);com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.RoomItemEvents.used(h,this,h.pos);}
+ protected final void consume(Hero h){if(!(this instanceof Empress))com.shatteredpixel.shatteredpixeldungeon.actors.hero.ArchaeologistAPI.record(h,this,com.shatteredpixel.shatteredpixeldungeon.actors.hero.ArchaeologistAPI.Kind.TAROT);detach(h.belongings.backpack);Catalog.countUse(getClass());AncientCityEventAPI.wake(Dungeon.level,h.pos,AncientCityEventAPI.Reason.ARCANA);com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.world.RoomItemEvents.used(h,this,h.pos);}
  private static void give(Hero h,Item i){if(!i.collect())Dungeon.level.drop(i,h.pos);}
  public static class NextFloor extends Buff {
   public int chances,penalty,source=-1;
@@ -67,7 +72,7 @@ public abstract class TarotCard extends Item {
   Level l=Dungeon.level; com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room room=l instanceof RegularLevel?((RegularLevel)l).room(h.pos):null;
   for(Char c:new ArrayList<Char>(Actor.chars()))if(c.isAlive()&&(c==h||(room!=null?room.inside(new Point(c.pos%l.width(),c.pos/l.width())):l.heroFOV[c.pos])))c.damage(1,this);
  }}
- public static class Magician extends TarotCard {{image=ItemSpriteSheet.lastSurvivorTarot(2);} protected void apply(Hero h){give(h,RemainsItem.get(Random.element(HeroClass.values())));}}
+ public static class Magician extends TarotCard {{image=ItemSpriteSheet.lastSurvivorTarot(2);} protected void apply(Hero h){give(h,RemainsItem.get(Random.element(HeroClass.publicHeroes())));}}
  public static class ReversedMagician extends TarotCard {{image=ItemSpriteSheet.lastSurvivorTarot(3);} protected void apply(Hero h){give(h,new PhantomMagicMissile());}}
  public static class Chariot extends TarotCard {{image=ItemSpriteSheet.lastSurvivorTarot(4);} protected void apply(Hero h){} void choose(Hero h){GameScene.selectCell(new CellSelector.Listener(){
   public void onSelect(Integer c){Level l=Dungeon.level;if(c==null||!h.belongings.contains(Chariot.this)||c<0||c>=l.length()||!(l.visited[c]||l.mapped[c])||!l.passable[c]||l.pit[c]||Actor.findChar(c)!=null)return;

@@ -113,11 +113,12 @@ public abstract class RegularLevel extends Level {
 		builder = builder();
 		
 		ArrayList<Room> initRooms = initRooms();
+        com.shatteredpixel.shatteredpixeldungeon.content.ArchaeologyQuest.addRoom(initRooms);
         if(Dungeon.isChallenged(Challenges.CROOKED_SHOPS)&&!Dungeon.bossLevel()&&!(this instanceof MiningLevel)&&!(this instanceof VaultLevel)){
             boolean hasShop=false;for(Room r:initRooms)if(r instanceof ShopRoom){hasShop=true;break;}
             if(!hasShop)initRooms.add(new com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ChallengeShopRoom());
         }
-        if (Dungeon.branch==0 && Dungeon.depth==1 && com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.opened())
+        if (Dungeon.branch==0 && Dungeon.depth==1 && (com.shatteredpixel.shatteredpixeldungeon.content.MirrorContent.opened()||com.shatteredpixel.shatteredpixeldungeon.content.ArchaeologyQuest.mirrorAccess()))
             initRooms.add(new com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MirrorEntranceRoom());
         if(!Dungeon.bossLevel() && Dungeon.depth<26 && !(this instanceof MiningLevel) && !(this instanceof VaultLevel) && com.shatteredpixel.shatteredpixeldungeon.content.ContentGame.enabled()){
             for(int i=0;i<com.shatteredpixel.shatteredpixeldungeon.items.trinkets.HatefulHell.rooms();i++)initRooms.add(new com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.HatefulHellRoom());

@@ -72,6 +72,7 @@ public class RagnarokExtraLevel extends Level {
                 }
             }
             for (int i=0;i<3;i++) initial.add(new TreasuryRoom());
+            com.shatteredpixel.shatteredpixeldungeon.content.ArchaeologyQuest.addRoom(initial);
             Random.shuffle(initial);
             Builder builder = nativeLevel.builder();
             ArrayList<Room> rooms = builder.build(initial);
@@ -94,6 +95,8 @@ public class RagnarokExtraLevel extends Level {
             start=endpoints[0]; end=endpoints[1];
             if (!RagnarokExtraGeometry.treasuries(this,start,end,treasuryCells)) return false;
         }
+        // Populate the large annex with harmless detail; do not overwrite loot, doors or fixtures.
+        if(nativeTheme instanceof RegularLevel)for(int p=0;p<length();p++)if(map[p]==Terrain.EMPTY&&p!=start&&p!=end&&Random.Int(9)==0)map[p]=Terrain.EMPTY_DECO;
         transitions.clear();
         for(int p=0;p<length();p++)if(p!=start&&p!=end&&(map[p]==Terrain.ENTRANCE||map[p]==Terrain.ENTRANCE_SP||map[p]==Terrain.EXIT))map[p]=Terrain.EMPTY;
         int base=RagnarokRoutes.base(Dungeon.depth);
@@ -153,7 +156,7 @@ public class RagnarokExtraLevel extends Level {
         if(m instanceof TearsMobs.Eye) m=new TearsMobs.Berry();
         return m;
     }
-    @Override public int mobLimit() { return theme() instanceof FinalDesertLevel || theme() instanceof CatacombLevel ? 0 : 12; }
+    @Override public int mobLimit() { return theme() instanceof FinalDesertLevel || theme() instanceof CatacombLevel ? 0 : Math.min(48,Math.max(12,length()/90)); }
     @Override public com.shatteredpixel.shatteredpixeldungeon.actors.Actor addRespawner() {return mobLimit()==0?null:super.addRespawner();}
     @Override protected void createMobs() {
         ArrayList<Integer> spots=free();for(int i=0;i<mobLimit()&&!spots.isEmpty();i++){

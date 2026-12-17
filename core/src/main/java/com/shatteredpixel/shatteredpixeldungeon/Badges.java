@@ -1363,7 +1363,7 @@ public class Badges {
 		String result = "\n";
 
 		if (badge == Badge.BOSS_SLAIN_1_ALL_CLASSES){
-			for (HeroClass cls : HeroClass.values()){
+			for (HeroClass cls : HeroClass.publicHeroes()){
                 if(cls==HeroClass.TAINTED_WARRIOR||cls==HeroClass.TAINTED_MAGE||cls==HeroClass.TAINTED_ROGUE||cls==HeroClass.TAINTED_HUNTRESS||cls==HeroClass.TAINTED_DUELIST||cls==HeroClass.TAINTED_CLERIC)continue;
 				result += "\n";
 				if (isUnlocked(firstBossClassBadges.get(cls)))  result += "_" + Messages.titleCase(cls.title()) + "_";
@@ -1374,7 +1374,7 @@ public class Badges {
 
 		} else if (badge == Badge.VICTORY_ALL_CLASSES) {
 
-			for (HeroClass cls : HeroClass.values()){
+			for (HeroClass cls : HeroClass.publicHeroes()){
                 if(cls==HeroClass.TAINTED_WARRIOR||cls==HeroClass.TAINTED_MAGE||cls==HeroClass.TAINTED_ROGUE||cls==HeroClass.TAINTED_HUNTRESS||cls==HeroClass.TAINTED_DUELIST||cls==HeroClass.TAINTED_CLERIC)continue;
 				result += "\n";
 				if (isUnlocked(victoryClassBadges.get(cls)))    result += "_" + Messages.titleCase(cls.title()) + "_";
@@ -1386,7 +1386,8 @@ public class Badges {
 		} else if (badge == Badge.BOSS_SLAIN_3_ALL_SUBCLASSES){
 
 			for (HeroSubClass cls : HeroSubClass.values()){
-				if (cls == HeroSubClass.NONE || cls==HeroSubClass.WEIGHTLIFTER || cls==HeroSubClass.SUMO) continue;
+				if (cls == HeroSubClass.NONE || cls==HeroSubClass.WEIGHTLIFTER || cls==HeroSubClass.SUMO
+                        || cls==HeroSubClass.PETRIFIED || cls==HeroSubClass.PERFECTED) continue;
 				result += "\n";
 				if (isUnlocked(thirdBossSubclassBadges.get(cls)))   result += "_" + Messages.titleCase(cls.title()) + "_";
 				else                                                result += Messages.titleCase(cls.title()) ;
