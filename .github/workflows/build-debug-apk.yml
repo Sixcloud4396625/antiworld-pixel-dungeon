@@ -28,7 +28,7 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :android:assembleDebug --no-daemon
+          ./gradlew :android:assembleDebug --no-daemon -PapdDev=true
 
       - name: Save APK for download
         uses: actions/upload-artifact@v4
