@@ -1820,6 +1820,11 @@ public class Hero extends Char implements com.shatteredpixel.shatteredpixeldunge
 	}
 
 	@Override
+	protected int minimumHealthAfterDamage() {
+		return this == Dungeon.hero ? 1 : super.minimumHealthAfterDamage();
+	}
+
+	@Override
 	public void damage( int dmg, Object src ) {
         if(com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.tainted.Crown32.blockedDamage(this,src))return;
         if(Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ParadiseLevel)return;
@@ -2399,6 +2404,10 @@ public class Hero extends Char implements com.shatteredpixel.shatteredpixeldunge
 
 	@Override
 	public void die( Object cause ) {
+		if (this == Dungeon.hero) {
+			HP = Math.max(1, HP);
+			return;
+		}
         if(com.shatteredpixel.shatteredpixeldungeon.content.ArchaeologyQuest.tryRebirth(this))return;
         if(!devilDeal(cause)&&TaintedRogueAPI.invulnerable(this)&&!(cause instanceof Hunger))return;
         if(!devilDeal(cause)&&!(cause instanceof Hunger)&&TaintedRogueAPI.survive(this))return;
