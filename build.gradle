@@ -11,8 +11,8 @@ buildscript {
 allprojects {
 
     ext {
-        appName = 'Antiworld Pixel Dungeon Immortal'
-        appPackageName = 'com.spdfork.game.immortal'
+        appName = 'Antiworld Pixel Dungeon Immortal +20 Strength'
+        appPackageName = 'com.spdfork.game.immortal.strength20'
 
         //Full releases gets +2 on version code, needed for an F-Droid quirk
         appVersionCode = 1050
