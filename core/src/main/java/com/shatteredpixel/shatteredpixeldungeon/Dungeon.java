@@ -330,6 +330,7 @@ public class Dungeon {
 		
 		GamesInProgress.selectedClass.initHero( hero );
         if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.baby())hero.STR=12;
+        hero.STR += 20;
         if(com.shatteredpixel.shatteredpixeldungeon.difficulty.DifficultyAPI.ragnarok()){
             hero.HTBoost+=5;hero.updateHT(true);
             new com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst().collect();
