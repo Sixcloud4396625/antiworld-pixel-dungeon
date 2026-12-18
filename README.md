@@ -126,7 +126,7 @@ Save compatibility across major revisions is not guaranteed. Existing generated 
 
 ## Building from source
 
-Install JDK 21 (recommended by the upstream setup guide). Use the included Gradle wrapper, pinned to 9.9.1 in this snapshot. The first build needs network access to obtain the distribution and dependencies. Android builds additionally require the configured Android SDK (compile SDK 37) and build tools.
+Install JDK 21 (recommended by the upstream setup guide). Use the included Gradle wrapper, pinned to 9.9.1 in this snapshot. The first build needs network access to obtain the distribution and dependencies. Android builds additionally require the configured Android SDK (compile SDK 36) and build tools.
 
 From the project root on Windows:
 
