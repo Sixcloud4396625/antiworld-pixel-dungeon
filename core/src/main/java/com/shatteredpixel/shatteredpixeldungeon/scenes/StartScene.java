@@ -60,7 +60,7 @@ public class StartScene extends PixelScene {
 		super.create();
 		
 		Badges.loadGlobal();
-		Journal.loadGlobal();
+		Journal.unlockEverything();
 		
 		uiCamera.visible = false;
 

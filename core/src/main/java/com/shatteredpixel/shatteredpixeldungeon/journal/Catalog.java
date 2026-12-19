@@ -341,6 +341,17 @@ public enum Catalog {
 		Badges.validateCatalogBadges();
 	}
 
+	static void revealAll() {
+		for (Catalog catalog : values()) {
+			for (Class<?> item : catalog.seen.keySet()) {
+				if (!catalog.seen.get(item)) {
+					catalog.seen.put(item, true);
+					Journal.saveNeeded = true;
+				}
+			}
+		}
+	}
+
 	public static int useCount(Class<?> cls){
 		for (Catalog cat : values()) {
 			if (cat.useCount.containsKey(cls)) {

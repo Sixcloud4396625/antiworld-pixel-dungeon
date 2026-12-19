@@ -166,6 +166,17 @@ public enum Document {
 		return pagesStates.keySet();
 	}
 
+	static void revealAll() {
+		for (Document document : values()) {
+			for (String page : document.pagesStates.keySet()) {
+				if (document.pagesStates.get(page) != READ) {
+					document.pagesStates.put(page, READ);
+					Journal.saveNeeded = true;
+				}
+			}
+		}
+	}
+
 	public int pageIdx(String name){
 		int i = 0;
 		for( String page : pagesStates.keySet()){

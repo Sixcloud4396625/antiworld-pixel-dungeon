@@ -335,6 +335,17 @@ public enum Bestiary {
 		Badges.validateCatalogBadges();
 	}
 
+	static void revealAll() {
+		for (Bestiary category : values()) {
+			for (Class<?> entity : category.seen.keySet()) {
+				if (!category.seen.get(entity)) {
+					category.seen.put(entity, true);
+					Journal.saveNeeded = true;
+				}
+			}
+		}
+	}
+
 	public static int encounterCount(Class<?> cls) {
 		for (Bestiary cat : values()) {
 			if (cat.encounterCount.containsKey(cls)) {
