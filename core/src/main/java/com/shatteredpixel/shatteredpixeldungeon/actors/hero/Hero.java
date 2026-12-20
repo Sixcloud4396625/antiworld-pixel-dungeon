@@ -971,6 +971,7 @@ public class Hero extends Char implements com.shatteredpixel.shatteredpixeldunge
 		//calls to dungeon.observe will also update hero's local FOV.
 		fieldOfView = Dungeon.level.heroFOV;
 		com.shatteredpixel.shatteredpixeldungeon.content.TenguItems.onHeroTurn();
+		com.shatteredpixel.shatteredpixeldungeon.content.ArchaeologistRewards.onHeroTurn(this);
 
 		if (buff(Endure.EndureTracker.class) != null){
 			buff(Endure.EndureTracker.class).endEnduring();

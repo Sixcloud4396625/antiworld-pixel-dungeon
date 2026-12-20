@@ -21,8 +21,9 @@ local.properties
 
 # docs and reports
 *.log
-*.md
 *.txt
+*.md
+!*README*.md
 
 # OS generated files
 .DS_Store

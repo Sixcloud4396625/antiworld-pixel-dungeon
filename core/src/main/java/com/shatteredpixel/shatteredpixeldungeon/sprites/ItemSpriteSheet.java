@@ -989,6 +989,9 @@ public class ItemSpriteSheet {
     public static final int TAROT_EXTRA_BASE=xy(1,126);
     public static int extraTarot(int i){return TAROT_EXTRA_BASE+i;}
     static {for(int i=0;i<18;i++)assignItemRect(extraTarot(i),16,16);}
+    /** Four Archaeologist rewards occupy the otherwise unused last atlas row. */
+    public static final int ARCHAEOLOGIST_REWARD_BASE=xy(1,128);
+    static {for(int i=0;i<4;i++)assignItemRect(ARCHAEOLOGIST_REWARD_BASE+i,16,16);}
     public static final int SAUCER_COSMO_SEED=1008, SAUCER_LIGHT_SEED=1009;
     static {assignItemRect(SAUCER_COSMO_SEED,16,16);assignItemRect(SAUCER_LIGHT_SEED,16,16);}
     public static class Icons {
