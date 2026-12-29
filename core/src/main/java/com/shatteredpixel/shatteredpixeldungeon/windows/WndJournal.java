@@ -51,6 +51,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -102,6 +103,7 @@ public class WndJournal extends WndTabbed {
 	private NotesTab notesTab;
 	private CatalogTab catalogTab;
 	private BadgesTab badgesTab;
+	private RedButton unlockEverything;
 	
 	public static int last_index = 0;
 
@@ -120,28 +122,42 @@ public class WndJournal extends WndTabbed {
 		
 		guideTab = new GuideTab();
 		add(guideTab);
-		guideTab.setRect(0, 0, width, height);
+		guideTab.setRect(0, 0, width, height-22);
 		guideTab.updateList();
 		
 		alchemyTab = new AlchemyTab();
 		add(alchemyTab);
-		alchemyTab.setRect(0, 0, width, height);
+		alchemyTab.setRect(0, 0, width, height-22);
 		
 		notesTab = new NotesTab();
 		add(notesTab);
-		notesTab.setRect(0, 0, width, height);
+		notesTab.setRect(0, 0, width, height-22);
 		notesTab.updateList();
 		
 		catalogTab = new CatalogTab();
 		add(catalogTab);
-		catalogTab.setRect(0, 0, width, height);
+		catalogTab.setRect(0, 0, width, height-22);
 		catalogTab.updateList();
 
 		badgesTab = new BadgesTab();
 		add(badgesTab);
-		badgesTab.setRect(0, 0, width, height);
+		badgesTab.setRect(0, 0, width, height-22);
 		badgesTab.updateList();
+
+		unlockEverything = new RedButton("Unlock Everything") {
+			@Override
+			protected void onClick() {
+				super.onClick();
+				Journal.unlockEverything();
+				guideTab.updateList();
+				alchemyTab.updateList();
+				catalogTab.updateList();
+			}
+		};
+		add(unlockEverything);
+		unlockEverything.setRect(0, height-20, width, 18);
 		
+
 		Tab[] tabs = {
 				new IconTab( Icons.JOURNAL.get() ) {
 					protected void select( boolean value ) {
@@ -233,6 +249,7 @@ public class WndJournal extends WndTabbed {
 		alchemyTab.layout();
 		notesTab.layout();
 		catalogTab.layout();
+		unlockEverything.setRect(0, height-20, width, 18);
 	}
 	
 	public static class GuideTab extends Component {
