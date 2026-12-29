@@ -53,6 +53,14 @@ public class Journal {
 		loaded = true;
 	}
 
+	public static void unlockEverything(){
+		loadGlobal();
+		Catalog.unlockAll();
+		Bestiary.unlockAll();
+		Document.unlockAll();
+		saveGlobal(true);
+	}
+
 	//clears all loaded data
 	public static void unload(){
 		Catalog.unload();
