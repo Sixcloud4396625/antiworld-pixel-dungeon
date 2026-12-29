@@ -438,6 +438,14 @@ public enum Bestiary {
 
 	}
 
+	public static void unlockAll(){
+		for (Bestiary cat : values()){
+			for (Class<?> entity : cat.seen.keySet()) cat.seen.put(entity, true);
+		}
+		Journal.saveNeeded = true;
+		Badges.validateCatalogBadges();
+	}
+
 	public static void unload(){
 		for (Bestiary cat : values()) {
 			for (Class cls : cat.seen.keySet()){
