@@ -17,10 +17,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Install Android platform
-        run: sdkmanager "platforms;android-36"
+        run: yes | sdkmanager "platforms;android-36"
       - name: Build debug APK
         run: ./gradlew :android:assembleDebug --no-daemon -PapdDev=true
       - name: Upload APK
