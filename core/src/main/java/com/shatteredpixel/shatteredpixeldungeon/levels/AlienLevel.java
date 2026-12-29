@@ -37,7 +37,8 @@ public class AlienLevel extends Level {
                 int y=room.y+1;for(int x=room.x+1;x<room.x+room.w-1;x+=2)
                     if(Random.Int(3)==0)RegionalGeneration.fixture(this,layout,c(x,y),Terrain.ALIEN_SHELF);
             }
-            DungeonStructure.populate(this,layout);
+            // TEMPORARY DIAGNOSTIC: skip structural room painters to isolate Alien generation.
+            // DungeonStructure.populate(this,layout);
         }
         map[in]=Terrain.ENTRANCE;map[out]=Terrain.EXIT;
         LevelTransition t=new LevelTransition(this,in,LevelTransition.Type.REGULAR_ENTRANCE);transitions.add(t);
