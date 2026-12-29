@@ -425,6 +425,14 @@ public enum Catalog {
 
 	}
 
+	public static void unlockAll(){
+		for (Catalog cat : values()){
+			for (Class<?> item : cat.seen.keySet()) cat.seen.put(item, true);
+		}
+		Journal.saveNeeded = true;
+		Badges.validateCatalogBadges();
+	}
+
 	public static void unload(){
 		for (Catalog cat : values()) {
 			for (Class cls : cat.seen.keySet()){
