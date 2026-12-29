@@ -400,6 +400,14 @@ public enum Document {
 		}
 	}
 
+	public static void unlockAll(){
+		for (Document doc : values()){
+			for (String page : doc.pagesStates.keySet()) doc.pagesStates.put(page, READ);
+		}
+		Journal.saveNeeded = true;
+		Badges.validateCatalogBadges();
+	}
+
 	public static void unload(){
 		for (Document doc : values()) {
 			for (String page : doc.pagesStates.keySet()){
