@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - diagnostic/alien-no-special-rooms
+  workflow_dispatch:
 
 jobs:
   build:
