@@ -31,7 +31,8 @@ jobs:
           sdk_status=${PIPESTATUS[1]}
           exit "$sdk_status"
       - name: Build debug APK
-        run: ./gradlew :android:assembleDebug --no-daemon -PapdDev=true
+        shell: bash
+        run: bash ./gradlew :android:assembleDebug --no-daemon -PapdDev=true
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
