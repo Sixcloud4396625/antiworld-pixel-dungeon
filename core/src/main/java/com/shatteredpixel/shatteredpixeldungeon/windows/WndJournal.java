@@ -946,6 +946,7 @@ public class WndJournal extends WndTabbed {
 
 	private static void addGridEntities(ScrollingGridPane grid, Collection<Class<?>> classes) {
 		for (Class<?> entityCls : classes){
+			try {
 
 			boolean seen = Bestiary.isSeen(entityCls);
 			Mob mob = null;
@@ -1078,6 +1079,11 @@ public class WndJournal extends WndTabbed {
 				gridItem.hardLightBG(2f, 1f, 2f);
 			}
 			grid.addItem(gridItem);
+			} catch (RuntimeException error) {
+				// Keep one incompatible entry from taking down the entire Bestiary tab.
+				com.watabou.noosa.Game.reportException(new IllegalStateException(
+						"Bestiary entry failed: " + (entityCls == null ? "null" : entityCls.getName()), error));
+			}
 		}
 	};
 
