@@ -1,0 +1,40 @@
+name: Build Alien generation diagnostic APK
+
+on:
+  push:
+    branches:
+      - diagnostic/alien-no-special-rooms
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android platform
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" "platforms;android-36"
+          sdk_status=${PIPESTATUS[1]}
+          exit "$sdk_status"
+      - name: Build debug APK
+        shell: bash
+        run: bash ./gradlew :android:assembleDebug --no-daemon -PapdDev=true
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: alien-generation-diagnostic-apk
+          path: android/build/outputs/apk/debug/*.apk
+          retention-days: 7
